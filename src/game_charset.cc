@@ -1183,7 +1183,7 @@ void gameLanguageInit()
         simplifiedText,
         traditionalText);
     if (settings.system.language != selected) {
-        if (compat_stricmp(configured, selected) != 0) {
+        if (compat_stricmp(configured, selected.c_str()) != 0) {
             debugPrint("Game language: %s -> %s (TEXT folders: chs=%d cht=%d)\n",
                 configured,
                 selected.c_str(),
