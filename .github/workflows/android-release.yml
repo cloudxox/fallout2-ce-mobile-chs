@@ -38,6 +38,8 @@ jobs:
 
       - name: Require persistent signing key
         env:
+          THOR_KEYSTORE_B64: ${{ secrets.THOR_KEYSTORE_B64 }}
+          THOR_KEYSTORE_PASSWORD: ${{ secrets.THOR_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_FILE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_FILE_BASE64 }}
           RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64 }}
           DEBUG_KEYSTORE_FILE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_FILE_BASE64 }}
@@ -45,16 +47,37 @@ jobs:
         run: |
           RELEASE=0
           DEBUG=0
+          THOR=0
+          if [[ -n "$THOR_KEYSTORE_B64" && -n "$THOR_KEYSTORE_PASSWORD" ]]; then
+            THOR=1
+          fi
           if [[ -n "$RELEASE_KEYSTORE_FILE_BASE64" && -n "$RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64" ]]; then
             RELEASE=1
           fi
           if [[ -n "$DEBUG_KEYSTORE_FILE_BASE64" && -n "$DEBUG_KEYSTORE_PROPERTIES_FILE_BASE64" ]]; then
             DEBUG=1
           fi
-          if [[ "$RELEASE" == 0 && "$DEBUG" == 0 ]]; then
+          if [[ "$THOR" == 0 && "$RELEASE" == 0 && "$DEBUG" == 0 ]]; then
             echo "::error::Configure a persistent Android release or debug signing key before publishing."
             exit 1
           fi
+
+      - name: Setup dual-screen signing key
+        if: env.THOR_KEYSTORE_B64 != '' && env.THOR_KEYSTORE_PASSWORD != ''
+        working-directory: os/android
+        run: |
+          PASSWORD="$(printf '%s' "$THOR_KEYSTORE_PASSWORD" | tr -d ' \t\r\n')"
+          printf '%s' "$THOR_KEYSTORE_B64" | tr -d ' \t\r\n' | base64 --decode > thor.keystore
+          keytool -list -keystore thor.keystore -storepass "$PASSWORD" -alias fallout2thor > /dev/null
+          {
+            echo "storeFile=thor.keystore"
+            echo "storePassword=$PASSWORD"
+            echo "keyAlias=fallout2thor"
+            echo "keyPassword=$PASSWORD"
+          } > debug-keystore.properties
+        env:
+          THOR_KEYSTORE_B64: ${{ secrets.THOR_KEYSTORE_B64 }}
+          THOR_KEYSTORE_PASSWORD: ${{ secrets.THOR_KEYSTORE_PASSWORD }}
 
       - name: Setup release signing
         if: env.RELEASE_KEYSTORE_FILE_BASE64 != '' && env.RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64 != ''

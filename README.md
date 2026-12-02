@@ -141,6 +141,12 @@ Official releases require a persistent key. Configure either
 `ANDROID_DEBUG_*` pair, under repository Actions secrets. Reusing one key is
 what allows later APKs to install over earlier ones.
 
+The existing dual-screen repository's `THOR_KEYSTORE_B64` and
+`THOR_KEYSTORE_PASSWORD` secrets are also accepted. They use alias
+`fallout2thor`. Copying those secret values here lets both apps use the same
+keystore; their different package IDs still keep their installed data and
+upgrade chains separate.
+
 Web: see [the web build instructions](os/web/README.md) for the complete static app build and local RPU testing.
 
 ## License

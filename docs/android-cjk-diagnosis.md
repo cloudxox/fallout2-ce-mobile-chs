@@ -42,6 +42,12 @@ different certificate; uninstall that test copy before installing the
 official signed APK. `INSTALL_PARSE_FAILED_NO_CERTIFICATES` means the APK is
 actually unsigned.
 
+The dual-screen repository uses `THOR_KEYSTORE_B64` and
+`THOR_KEYSTORE_PASSWORD` with alias `fallout2thor`. The same values can be
+added here and reused for future single-screen builds. GitHub cannot reveal
+an existing secret value, so keep the original keystore and password backed
+up outside GitHub.
+
 The two previously built test APKs had these different v2 signing
 certificates:
 
