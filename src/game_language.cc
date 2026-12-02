@@ -70,29 +70,37 @@ bool gameLanguageIsTraditionalChinese(const char* language)
     return oneOf(language, names, sizeof(names) / sizeof(names[0]));
 }
 
-const char* gameLanguage(const char* configured, bool hasConfiguredText, bool hasSimplifiedText, bool hasTraditionalText)
+const char* gameLanguage(const char* configured,
+    bool hasConfiguredText,
+    const char* simplifiedText,
+    const char* traditionalText)
 {
     if (gameLanguageIsChinese(configured)) {
-        return !hasSimplifiedText && hasTraditionalText ? "cht" : "chs";
+        if (hasConfiguredText) {
+            return configured;
+        }
+        if (simplifiedText == nullptr) {
+            return traditionalText != nullptr ? traditionalText : configured;
+        }
+        return simplifiedText;
     }
     if (gameLanguageIsTraditionalChinese(configured)) {
-        return !hasTraditionalText && hasSimplifiedText ? "chs" : "cht";
-    }
-    static const char* const englishNames[] = { "english", "en" };
-    if (oneOf(configured, englishNames, sizeof(englishNames) / sizeof(englishNames[0]))) {
-        if (!hasConfiguredText && hasTraditionalText && !hasSimplifiedText) {
-            return "cht";
+        if (hasConfiguredText) {
+            return configured;
         }
-        if (!hasConfiguredText && hasSimplifiedText && !hasTraditionalText) {
-            return "chs";
+        if (traditionalText == nullptr) {
+            return simplifiedText != nullptr ? simplifiedText : configured;
         }
-        return "english";
+        return traditionalText;
     }
-    if (hasTraditionalText && !hasSimplifiedText) {
-        return "cht";
+    if (configured != nullptr && configured[0] != '\0') {
+        return configured;
     }
-    if (hasSimplifiedText && !hasTraditionalText) {
-        return "chs";
+    if (traditionalText != nullptr && simplifiedText == nullptr) {
+        return traditionalText;
+    }
+    if (simplifiedText != nullptr && traditionalText == nullptr) {
+        return simplifiedText;
     }
     return configured != nullptr && configured[0] != '\0' ? configured : "english";
 }

@@ -155,14 +155,14 @@ jobs:
           cd os/android
           bash ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Build
+      - name: Build signed release APK
         run: |
           cd os/android
-          ./gradlew assembleDebug -PnativeBuildType=RelWithDebInfo -PabiFilters=arm64-v8a
+          ./gradlew assembleRelease -PnativeBuildType=Release -PabiFilters=arm64-v8a
 
       - name: Verify APK signature
         run: |
-          APK=os/android/app/build/outputs/apk/debug/app-debug.apk
+          APK=os/android/app/build/outputs/apk/release/app-release.apk
           APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --min-sdk-version 24 --verbose --print-certs "$APK"
@@ -175,18 +175,18 @@ jobs:
 
       - name: Package
         run: |
-          mkdir -p out/dist/fallout2-ce-android-debug
-          cp os/android/app/build/outputs/apk/debug/app-debug.apk out/dist/fallout2-ce-android-debug/fallout2-ce.apk
-          cp out/dist/ce.dat out/dist/fallout2-ce-android-debug/ce.dat
-          cp files/fallout2.cfg out/dist/fallout2-ce-android-debug/EXAMPLE_fallout2.cfg
+          mkdir -p out/dist/fallout2-ce-android-release-test
+          cp os/android/app/build/outputs/apk/release/app-release.apk out/dist/fallout2-ce-android-release-test/fallout2-ce.apk
+          cp out/dist/ce.dat out/dist/fallout2-ce-android-release-test/ce.dat
+          cp files/fallout2.cfg out/dist/fallout2-ce-android-release-test/EXAMPLE_fallout2.cfg
           cd out/dist
-          zip -r fallout2-ce-android-debug.zip fallout2-ce-android-debug
+          zip -r fallout2-ce-android-release-test.zip fallout2-ce-android-release-test
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: fallout2-ce-android-debug
-          path: out/dist/fallout2-ce-android-debug.zip
+          name: fallout2-ce-android-release-test
+          path: out/dist/fallout2-ce-android-release-test.zip
           retention-days: 7
 
   ce-dat:

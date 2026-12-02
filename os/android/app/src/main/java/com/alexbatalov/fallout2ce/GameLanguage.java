@@ -40,16 +40,6 @@ final class GameLanguage {
                 found = textDirectory(game, SIMPLIFIED);
                 return found.isEmpty() ? "cht" : found;
             }
-            if ("english".equals(language) && !hasText(game, configured)) {
-                String found = textDirectory(game, TRADITIONAL);
-                if (!found.isEmpty()) {
-                    return found;
-                }
-                found = textDirectory(game, SIMPLIFIED);
-                if (!found.isEmpty()) {
-                    return found;
-                }
-            }
             return language;
         }
 
@@ -58,7 +48,7 @@ final class GameLanguage {
             return found;
         }
         found = textDirectory(game, SIMPLIFIED);
-        return found.isEmpty() ? "english" : found;
+        return found.isEmpty() ? null : found;
     }
 
     static String tagForGameLanguage(String language) {

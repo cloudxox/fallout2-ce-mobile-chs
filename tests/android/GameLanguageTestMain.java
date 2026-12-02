@@ -18,7 +18,9 @@ public final class GameLanguageTestMain {
             checkTextDirectoryAlias(root);
             checkTextDirectoryWithoutConfig(root);
             checkWrongChineseAlias(root);
+            checkEnglishDoesNotFollowLooseChineseText(root);
             checkConfiguredFileName(root);
+            checkNoGameData(root);
             System.out.println("GameLanguageTestMain: ok");
         } finally {
             deleteTree(root);
@@ -58,6 +60,15 @@ public final class GameLanguageTestMain {
         assertEquals("chs", GameLanguage.detect(game.toFile()));
     }
 
+    private static void checkEnglishDoesNotFollowLooseChineseText(Path root) throws IOException {
+        Path game = Files.createDirectories(root.resolve("英文游戏带散装中文"));
+        Files.write(game.resolve("fallout2.cfg"),
+            "[system]\r\nlanguage=english\r\n".getBytes(StandardCharsets.ISO_8859_1));
+        Files.createDirectories(game.resolve("data/Text/CHS/game"));
+        Files.write(game.resolve("data/Text/CHS/game/MISC.MSG"), new byte[0]);
+        assertEquals("english", GameLanguage.detect(game.toFile()));
+    }
+
     private static void checkConfiguredFileName(Path root) throws IOException {
         Path game = Files.createDirectories(root.resolve("自定义配置文件"));
         Files.write(game.resolve("ddraw.ini"),
@@ -65,6 +76,13 @@ public final class GameLanguageTestMain {
         Files.write(game.resolve("my-game.cfg"),
             "[system]\r\nlanguage=zh-Hant\r\n".getBytes(StandardCharsets.ISO_8859_1));
         assertEquals("cht", GameLanguage.detect(game.toFile()));
+    }
+
+    private static void checkNoGameData(Path root) throws IOException {
+        Path game = Files.createDirectories(root.resolve("空游戏"));
+        if (GameLanguage.detect(game.toFile()) != null) {
+            throw new AssertionError("an empty game must keep the device locale");
+        }
     }
 
     private static void assertEquals(String expected, String actual) {

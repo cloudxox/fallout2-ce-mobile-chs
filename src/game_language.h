@@ -10,7 +10,10 @@ bool gameLanguageIsTraditionalChinese(const char* language);
 
 // The canonical language to use with TEXT, choosing a Chinese script from
 // the TEXT folders when the config's name has no matching alias.
-const char* gameLanguage(const char* configured, bool hasConfiguredText, bool hasSimplifiedText, bool hasTraditionalText);
+const char* gameLanguage(const char* configured,
+    bool hasConfiguredText,
+    const char* simplifiedText,
+    const char* traditionalText);
 
 } // namespace fallout
 

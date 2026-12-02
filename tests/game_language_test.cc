@@ -26,14 +26,16 @@ int main()
     CHECK(fallout::gameLanguageIsTraditionalChinese("traditional-chinese"));
     CHECK(fallout::gameLanguageIsTraditionalChinese("zh-Hant"));
 
-    CHECK(strcmp(fallout::gameLanguage("chinese", true, true, false), "chs") == 0);
-    CHECK(strcmp(fallout::gameLanguage("chs", true, true, false), "chs") == 0);
-    CHECK(strcmp(fallout::gameLanguage("traditional-chinese", true, false, true), "cht") == 0);
-    CHECK(strcmp(fallout::gameLanguage("cht", true, false, true), "cht") == 0);
-    CHECK(strcmp(fallout::gameLanguage("cht", false, true, false), "chs") == 0);
-    CHECK(strcmp(fallout::gameLanguage("english", true, true, true), "english") == 0);
-    CHECK(strcmp(fallout::gameLanguage("english", false, true, false), "chs") == 0);
-    CHECK(strcmp(fallout::gameLanguage("french", false, false, false), "french") == 0);
+    CHECK(strcmp(fallout::gameLanguage("chinese", true, "chinese", nullptr), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguage("chs", true, "chs", nullptr), "chs") == 0);
+    CHECK(strcmp(fallout::gameLanguage("chs", false, "chinese", nullptr), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguage("traditional-chinese", true, nullptr, "traditional-chinese"), "traditional-chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguage("cht", true, nullptr, "cht"), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguage("cht", false, "chs", nullptr), "chs") == 0);
+    CHECK(strcmp(fallout::gameLanguage("english", true, "chs", nullptr), "english") == 0);
+    CHECK(strcmp(fallout::gameLanguage("english", false, "chs", nullptr), "english") == 0);
+    CHECK(strcmp(fallout::gameLanguage("french", false, "chs", nullptr), "french") == 0);
+    CHECK(strcmp(fallout::gameLanguage("", false, "chinese", nullptr), "chinese") == 0);
 
     fprintf(stderr, "game_language_test: ok\n");
     return 0;

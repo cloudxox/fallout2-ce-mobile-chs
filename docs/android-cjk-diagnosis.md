@@ -50,5 +50,6 @@ SHA-256  EB:59:20:B5:D1:76:85:F7:71:29:61:79:10:3F:8C:77:90:9D:07:E5:86:B8:49:A5
 SHA-256  B4:49:9F:42:C8:C6:53:53:E0:9F:17:64:FD:99:A4:D8:15:96:C5:FE:51:1E:1E:0E:ED:F6:6A:7B:9F:54:1F:CB
 ```
 
-Both subject names were `CN=Android Debug`, confirming that CI generated a
-new temporary debug certificate instead of using one persistent key.
+Both subject names were `CN=Android Debug`. They therefore cannot update each
+other; rotating temporary CI debug certificates are the likely cause of that
+pair, to be confirmed from the workflow-run history.

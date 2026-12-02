@@ -1142,14 +1142,14 @@ namespace {
         return false;
     }
 
-    bool anyTextLanguageExists(const char* const* names, size_t count)
+    const char* findTextLanguage(const char* const* names, size_t count)
     {
         for (size_t index = 0; index < count; index++) {
             if (textLanguageExists(names[index])) {
-                return true;
+                return names[index];
             }
         }
-        return false;
+        return nullptr;
     }
 
 } // namespace
@@ -1176,19 +1176,19 @@ void gameLanguageInit()
     };
     const char* configured = settings.system.language.c_str();
     bool hasConfigured = textLanguageExists(configured);
-    bool hasSimplified = anyTextLanguageExists(simplified, sizeof(simplified) / sizeof(simplified[0]));
-    bool hasTraditional = anyTextLanguageExists(traditional, sizeof(traditional) / sizeof(traditional[0]));
-    const char* selected = gameLanguage(configured,
+    const char* simplifiedText = findTextLanguage(simplified, sizeof(simplified) / sizeof(simplified[0]));
+    const char* traditionalText = findTextLanguage(traditional, sizeof(traditional) / sizeof(traditional[0]));
+    std::string selected = gameLanguage(configured,
         hasConfigured,
-        hasSimplified,
-        hasTraditional);
+        simplifiedText,
+        traditionalText);
     if (settings.system.language != selected) {
         if (compat_stricmp(configured, selected) != 0) {
             debugPrint("Game language: %s -> %s (TEXT folders: chs=%d cht=%d)\n",
                 configured,
-                selected,
-                hasSimplified ? 1 : 0,
-                hasTraditional ? 1 : 0);
+                selected.c_str(),
+                simplifiedText != nullptr ? 1 : 0,
+                traditionalText != nullptr ? 1 : 0);
         }
         settings.system.language = selected;
     }
