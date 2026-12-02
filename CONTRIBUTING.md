@@ -1,6 +1,8 @@
 # Contributing
 
-This file is currently a shell to be filled in over time. For now, it only captures project-specific maintenance notes that are easy to miss.
+This file contains project-specific build and maintenance notes that are easy to miss.
+
+Start with the [documentation index](docs/README.md), the [project file map](docs/PROJECT_MAP.md), and the [development guide](docs/DEVELOPMENT.md). Release and signing work must also follow [docs/RELEASING.md](docs/RELEASING.md).
 
 For current sfall compatibility status and the remaining work needed to close gaps, see [SFALL_COMPATIBILITY.md](SFALL_COMPATIBILITY.md).
 

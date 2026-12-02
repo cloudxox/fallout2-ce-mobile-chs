@@ -8,6 +8,16 @@
 
 This is an **unofficial, fan-made, modified version** of Fallout 2 CE. It is not affiliated with or endorsed by Microsoft, Bethesda Softworks, ZeniMax Media or Interplay. Fallout is a trademark of its owners. The app contains **no game data**: you need your own copy of Fallout 2 ([GOG](https://www.gog.com/game/fallout_2), [Steam](https://store.steampowered.com/app/38410), [Epic Games](https://store.epicgames.com/p/fallout-2)).
 
+## Project documentation
+
+- [Documentation index](docs/README.md)
+- [Project file map](docs/PROJECT_MAP.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Development and tests](docs/DEVELOPMENT.md)
+- [Android release and signing](docs/RELEASING.md)
+- [Current status and remaining device checks](docs/STATUS.md)
+- [Agent instructions](AGENTS.md)
+
 ## In play
 
 <p align="center"><img src="docs/screenshots/touch-play.gif" alt="Tap to run, a long press for Lockpick, drag to wear and to trade, a rocket at deathclaws: no cursor" width="720"></p>

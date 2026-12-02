@@ -12,6 +12,11 @@
 .DS_Store
 .local-tools/
 .android-signing/
+*.jks
+*.keystore
+*.p12
+/fallout-logcat*.txt
+/logcat*.txt
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -398,18 +403,27 @@ FodyWeavers.xsd
 /out
 /build
 
+# Local project boundaries and generated release packages
+/dist/
+/fallout2ce-dualscreen-chs/
+
 # versioning header
 src/platform/git_version.h
 CMakeUserPresets.json
 
-# Local configs for AI agents
+# Local configs for AI agents. AGENTS.md is the tracked project contract.
+.codex/
 .opencode
 .agents
 .aider*
 .gemini
 .claude
+.continue/
+.cursor/
+.windsurf/
 .mcp.json
 AGENTS.md
+/AGENTS.md
 CLAUDE.md
 GEMINI.md
 opencode.json

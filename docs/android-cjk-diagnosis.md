@@ -1,11 +1,11 @@
 # Android CJK diagnosis
 
-The supplied archives were checked locally:
+The two supplied game archives were checked locally. The archives themselves
+are not committed:
 
-- Simplified: `Fallout2自用修改版_基于3.4版本.zip`
-  uses `[system] language=chs` and `data/Text/CHS`.
-- Traditional: `Fallout2原版_繁中.zip`
-  uses `[system] language=cht`; its `master.dat` contains `TEXT/CHT`.
+- Simplified archive: uses `[system] language=chs` and `data/Text/CHS`.
+- Traditional archive: uses `[system] language=cht`; its `master.dat` contains
+  `TEXT/CHT`.
 
 The import scanner and install plan were run against both archive listings.
 Traditional was recognized as `cht` (69 copied files); Simplified was
@@ -42,11 +42,24 @@ different certificate; uninstall that test copy before installing the
 official signed APK. `INSTALL_PARSE_FAILED_NO_CERTIFICATES` means the APK is
 actually unsigned.
 
-The dual-screen repository uses `THOR_KEYSTORE_B64` and
-`THOR_KEYSTORE_PASSWORD` with alias `fallout2thor`. The same values can be
-added here and reused for future single-screen builds. GitHub cannot reveal
-an existing secret value, so keep the original keystore and password backed
-up outside GitHub.
+The single-screen release uses its own repository secrets:
+
+```text
+ANDROID_RELEASE_KEYSTORE_FILE_BASE64
+ANDROID_RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64
+```
+
+The current certificate SHA-256 is:
+
+```text
+0A:14:0D:6B:39:0F:FF:5A:31:A0:3D:AF:D8:F5:A3:81:AB:83:A1:EA:C0:E9:AF:33:32:76:29:85:88:37:CC:43
+```
+
+The dual-screen repository has a different package and signing identity
+(`THOR_KEYSTORE_B64`, `THOR_KEYSTORE_PASSWORD`, alias `fallout2thor`). Reuse
+is optional, not part of the single-screen release chain. GitHub cannot reveal
+an existing secret value, so keep the original keystore and password backed up
+outside GitHub.
 
 The two previously built test APKs had these different v2 signing
 certificates:
