@@ -135,6 +135,12 @@ Android debug key so the APK is still signed and installable. The release
 workflow runs `apksigner verify` and refuses to publish an unsigned APK.
 Desktop builds are as upstream's (CMake).
 
+Official releases require a persistent key. Configure either
+`ANDROID_RELEASE_KEYSTORE_FILE_BASE64` plus
+`ANDROID_RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64`, or the corresponding
+`ANDROID_DEBUG_*` pair, under repository Actions secrets. Reusing one key is
+what allows later APKs to install over earlier ones.
+
 Web: see [the web build instructions](os/web/README.md) for the complete static app build and local RPU testing.
 
 ## License

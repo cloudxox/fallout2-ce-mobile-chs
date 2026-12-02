@@ -43,9 +43,15 @@ jobs:
           DEBUG_KEYSTORE_FILE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_FILE_BASE64 }}
           DEBUG_KEYSTORE_PROPERTIES_FILE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PROPERTIES_FILE_BASE64 }}
         run: |
-          RELEASE="$RELEASE_KEYSTORE_FILE_BASE64$RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64"
-          DEBUG="$DEBUG_KEYSTORE_FILE_BASE64$DEBUG_KEYSTORE_PROPERTIES_FILE_BASE64"
-          if [[ -z "$RELEASE" && -z "$DEBUG" ]]; then
+          RELEASE=0
+          DEBUG=0
+          if [[ -n "$RELEASE_KEYSTORE_FILE_BASE64" && -n "$RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64" ]]; then
+            RELEASE=1
+          fi
+          if [[ -n "$DEBUG_KEYSTORE_FILE_BASE64" && -n "$DEBUG_KEYSTORE_PROPERTIES_FILE_BASE64" ]]; then
+            DEBUG=1
+          fi
+          if [[ "$RELEASE" == 0 && "$DEBUG" == 0 ]]; then
             echo "::error::Configure a persistent Android release or debug signing key before publishing."
             exit 1
           fi
