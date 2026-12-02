@@ -8,6 +8,8 @@
 
 namespace fallout {
 
+int legacyWordWrap(const char* string, int width, short* breakpoints, short* breakpointsLengthPtr);
+
 int wordWrap(const char* string, int width, short* breakpoints, short* breakpointsLengthPtr)
 {
     if (fontWordWrap != nullptr) {
