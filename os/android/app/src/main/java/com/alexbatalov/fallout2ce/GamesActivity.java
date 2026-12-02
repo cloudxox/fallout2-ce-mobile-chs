@@ -2,6 +2,7 @@ package com.alexbatalov.fallout2ce;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -90,6 +91,11 @@ public class GamesActivity extends Activity {
 
     private LinearLayout list;
     private ImageButton back;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLanguage.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

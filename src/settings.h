@@ -394,6 +394,8 @@ struct TouchSettings {
     // windows are sized in dp times it (a smaller size works as a screen of
     // more dp, `muiScreenPlan`).
     int hud_scale = 100;
+    // Chinese game-font size in percent, separate from the mobile UI size.
+    int game_text_scale = 115;
     // Screen density (Android dp scale). 0 - detect (Android), 1.0 elsewhere.
     double hud_density = 0.0;
     // Combat's tactical view (its HUD button), kept until switched again.

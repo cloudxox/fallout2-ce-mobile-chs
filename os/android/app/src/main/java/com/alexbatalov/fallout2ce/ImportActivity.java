@@ -1,6 +1,7 @@
 package com.alexbatalov.fallout2ce;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -79,6 +80,11 @@ public class ImportActivity extends Activity {
     // After an export: what was being done (replacing all saves), else back
     // to the game.
     private Runnable afterExport;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLanguage.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -908,6 +914,12 @@ public class ImportActivity extends Activity {
         case "portuguese":
             code = "pt";
             break;
+        case "chinese":
+        case "chs":
+            return "简体中文";
+        case "cht":
+        case "traditional-chinese":
+            return "繁體中文";
         default:
             return language;
         }

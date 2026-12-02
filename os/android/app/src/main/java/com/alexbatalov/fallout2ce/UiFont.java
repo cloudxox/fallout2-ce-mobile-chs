@@ -18,6 +18,15 @@ final class UiFont {
     // [gameFolder]: an earlier build's choice in that game's config, where
     // the port's settings (Games.PORT_SETTINGS) don't have it yet.
     static Typeface typeface(Context context, File gameFolder) {
+        String locale = context.getResources().getConfiguration().getLocales().get(0).toLanguageTag();
+        if (locale.startsWith("zh")) {
+            try {
+                return Typeface.createFromAsset(context.getAssets(), AppLanguage.uiFontAsset(context));
+            } catch (RuntimeException e) {
+                return Typeface.SANS_SERIF;
+            }
+        }
+
         boolean mono = false;
         try {
             File config = Games.portSettings(context);

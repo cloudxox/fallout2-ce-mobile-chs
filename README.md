@@ -28,9 +28,28 @@ On top of CE (its engine, fixes and sfall compatibility are kept and updated fro
 
 The full list of changes is the git history over upstream.
 
+## Chinese (中文) support
+
+The single-screen Android app supports English, Simplified Chinese and
+Traditional Chinese:
+
+- `[system] language=english`: English game and app interface.
+- `language=chinese` or `language=chs`: GBK with Noto Sans SC.
+- `language=cht` or `language=traditional-chinese`: Big5/CP950 with Noto
+  Sans TC.
+
+The launcher, game list, import screen and dialogs follow the selected
+game's language. Game text, save names, dialogue, message logs and the mobile
+UI use the matching decoder, so Traditional Chinese is no longer shown as
+mojibake. CJK line breaking never splits a two-byte character.
+
+The bundled Noto fonts are licensed under the SIL Open Font License 1.1.
+**Settings → Display → Game text size** enlarges Chinese dialogue and messages
+independently of the mobile interface. The default is 115%.
+
 ## Install on Android
 
-1. Download the APK from [Releases](https://github.com/imbaner/fallout2-ce-mobile/releases/latest) and install it: `-arm64.apk`, or `-armv7.apk` for older 32-bit phones. Android 7.0 or newer.
+1. Download the APK from [Releases](https://github.com/cloudxox/fallout2-ce-mobile-chs/releases/latest) and install it. Android 7.0 or newer.
 2. Copy your Fallout 2 folder from a computer to the phone: as is, or as one archive (cable, cloud drive, messenger). Mods installed there (for example [RPU](https://github.com/BGforgeNet/Fallout2_Restoration_Project)) and saves come along.
 3. Start the app and choose that folder or archive.
 

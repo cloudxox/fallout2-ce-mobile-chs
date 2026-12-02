@@ -251,6 +251,14 @@ final class GameSaves {
             case "estonian":
                 name = "windows-1257";
                 break;
+            case "chinese":
+            case "chs":
+                name = "GBK";
+                break;
+            case "cht":
+            case "traditional-chinese":
+                name = "Big5";
+                break;
             default:
                 name = "windows-1252";
                 break;

@@ -240,6 +240,30 @@ public class GameFilesTest {
     }
 
     @Test
+    public void installedGameFileNamesMayBeUpperCase() throws IOException {
+        game = temporary.newFolder();
+        write("MASTER.DAT", "MASTER");
+        write("CRITTER.DAT", "CRITTER");
+
+        assertTrue(GameImport.isInstalled(game));
+    }
+
+    @Test
+    public void traditionalChineseReleaseWithUpperCaseFilesImports() throws IOException {
+        game = new File(temporary.getRoot(), "game");
+        MemorySource source = new MemorySource()
+            .put("Fallout 2/MASTER.DAT", "MASTER")
+            .put("Fallout 2/CRITTER.DAT", "CRITTER")
+            .put("Fallout 2/FALLOUT2.CFG", "[system]\nlanguage=cht\n")
+            .put("Fallout 2/TEXT/CHT/GAME/CE.MSG", "{100}{}{Menu}");
+        install(source, false, true);
+
+        assertTrue(GameImport.isInstalled(game));
+        assertEquals("MASTER", read("MASTER.DAT"));
+        assertEquals("[system]\nlanguage=cht\n", read("FALLOUT2.CFG"));
+    }
+
+    @Test
     public void replaceTheMods() throws IOException {
         installGame();
         long masterTime = new File(game, "master.dat").lastModified();

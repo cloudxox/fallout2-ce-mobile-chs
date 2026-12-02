@@ -18,6 +18,10 @@ typedef int FontManagerGetLetterSpacingProc();
 typedef int FontManagerGetBufferSizeProc(const char* string);
 typedef int FontManagerGetMonospacedCharacterWidth();
 
+// A font manager may provide CJK-aware word wrapping. The stock
+// implementation walks single bytes and splits multi-byte characters.
+typedef int FontManagerWordWrapProc(const char* string, int width, short* breakpoints, short* breakpointsLengthPtr);
+
 typedef struct FontManager {
     int minFont;
     int maxFont;
@@ -30,6 +34,7 @@ typedef struct FontManager {
     FontManagerGetLetterSpacingProc* getLetterSpacingProc;
     FontManagerGetBufferSizeProc* getBufferSizeProc;
     FontManagerGetMonospacedCharacterWidth* getMonospacedCharacterWidthProc;
+    FontManagerWordWrapProc* wordWrapProc;
 } FontManager;
 
 extern FontManager gTextFontManager;
@@ -43,6 +48,7 @@ extern FontManagerGetMonospacedStringWidthProc* fontGetMonospacedStringWidth;
 extern FontManagerGetLetterSpacingProc* fontGetLetterSpacing;
 extern FontManagerGetBufferSizeProc* fontGetBufferSize;
 extern FontManagerGetMonospacedCharacterWidth* fontGetMonospacedCharacterWidth;
+extern FontManagerWordWrapProc* fontWordWrap;
 
 inline void fontDrawText(unsigned char* buffer, const char* string, int length, int pitch, ColorWithFlags color)
 {

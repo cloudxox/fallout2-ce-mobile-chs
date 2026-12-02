@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "art.h"
+#include "chs_font_manager.h"
 #include "color.h"
 #include "db.h"
 #include "debug.h"
@@ -83,6 +84,15 @@ namespace {
         bool failed = false;
     };
 
+    struct DynamicGlyph {
+        SDL_Texture* texture = nullptr;
+        int width = 0;
+        int height = 0;
+        int xOffset = 0;
+        int yOffset = 0;
+        float advance = 0.0f;
+    };
+
     Font gFonts[kFontCount];
 
     // `[touch] font` the atlases are made with, the classic font's scale.
@@ -91,6 +101,7 @@ namespace {
 
     // By pixel size.
     std::map<int, std::unique_ptr<FontAtlas>> gAtlases;
+    std::map<std::pair<char32_t, int>, DynamicGlyph> gDynamicGlyphs;
 
     std::vector<SDL_Rect> gClipStack;
 
@@ -146,6 +157,31 @@ namespace {
         return static_cast<Uint8>(alpha * gLayerAlpha * gSceneAlpha);
     }
 
+    Font* loadChsFont()
+    {
+        int size = 0;
+        const unsigned char* data = chsFontData(&size);
+        if (data == nullptr || size <= 0) {
+            return nullptr;
+        }
+
+        Font& font = gFonts[0];
+        if (font.loaded) {
+            return &font;
+        }
+        if (font.failed) {
+            return nullptr;
+        }
+        font.data.assign(data, data + size);
+        if (!stbtt_InitFont(&font.info, font.data.data(), stbtt_GetFontOffsetForIndex(font.data.data(), 0))) {
+            font.data.clear();
+            font.failed = true;
+            return nullptr;
+        }
+        font.loaded = true;
+        return &font;
+    }
+
     Font* loadFont(int index)
     {
         Font& font = gFonts[index];
@@ -183,6 +219,12 @@ namespace {
     // The chosen font, the modern one when the classic one can't be read.
     Font* mainFont()
     {
+        if (chsFontsActive()) {
+            Font* chs = loadChsFont();
+            if (chs != nullptr) {
+                return chs;
+            }
+        }
         Font* font = loadFont(gFontChoice == 1 ? kModernFont : 0);
         return font != nullptr ? font : loadFont(kModernFont);
     }
@@ -330,6 +372,58 @@ namespace {
             }
         }
         return nullptr;
+    }
+
+    DynamicGlyph* dynamicGlyphFor(char32_t codepoint, int pixelSize)
+    {
+        auto key = std::make_pair(codepoint, pixelSize);
+        auto found = gDynamicGlyphs.find(key);
+        if (found != gDynamicGlyphs.end()) {
+            return found->second.texture != nullptr ? &(found->second) : nullptr;
+        }
+
+        Font* font = mainFont();
+        if (font == nullptr || gRenderer == nullptr || stbtt_FindGlyphIndex(&font->info, static_cast<int>(codepoint)) == 0) {
+            return nullptr;
+        }
+
+        float scale = stbtt_ScaleForPixelHeight(&font->info, static_cast<float>(pixelSize));
+        int advance = 0;
+        int bearing = 0;
+        stbtt_GetCodepointHMetrics(&font->info, static_cast<int>(codepoint), &advance, &bearing);
+
+        int x0 = 0;
+        int y0 = 0;
+        int x1 = 0;
+        int y1 = 0;
+        stbtt_GetCodepointBitmapBox(&font->info, static_cast<int>(codepoint), scale, scale, &x0, &y0, &x1, &y1);
+
+        DynamicGlyph glyph;
+        glyph.width = std::max(0, x1 - x0);
+        glyph.height = std::max(0, y1 - y0);
+        glyph.xOffset = x0;
+        glyph.yOffset = y0;
+        glyph.advance = advance * scale;
+
+        if (glyph.width > 0 && glyph.height > 0) {
+            std::vector<unsigned char> alpha(static_cast<size_t>(glyph.width) * glyph.height, 0);
+            stbtt_MakeCodepointBitmap(&font->info, alpha.data(), glyph.width, glyph.height, glyph.width, scale, scale, static_cast<int>(codepoint));
+
+            std::vector<Uint32> argb(alpha.size());
+            for (size_t index = 0; index < alpha.size(); index++) {
+                argb[index] = (static_cast<Uint32>(alpha[index]) << 24) | 0x00FFFFFF;
+            }
+
+            glyph.texture = SDL_CreateTexture(gRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, glyph.width, glyph.height);
+            if (glyph.texture != nullptr) {
+                SDL_UpdateTexture(glyph.texture, nullptr, argb.data(), glyph.width * 4);
+                SDL_SetTextureBlendMode(glyph.texture, SDL_BLENDMODE_BLEND);
+                SDL_SetTextureScaleMode(glyph.texture, SDL_ScaleModeLinear);
+            }
+        }
+
+        auto inserted = gDynamicGlyphs.emplace(key, glyph);
+        return inserted.first->second.texture != nullptr ? &(inserted.first->second) : nullptr;
     }
 
     SDL_Vertex vertex(float x, float y, MuiColor color, float u = 0.0f, float v = 0.0f)
@@ -494,6 +588,12 @@ void muiDrawReset()
         }
     }
     gAtlases.clear();
+    for (auto& entry : gDynamicGlyphs) {
+        if (entry.second.texture != nullptr) {
+            SDL_DestroyTexture(entry.second.texture);
+        }
+    }
+    gDynamicGlyphs.clear();
     muiIconsReset();
     gRenderer = nullptr;
 }
@@ -774,15 +874,7 @@ void muiPopClip()
 
 std::u32string muiDecodeGameText(const char* text)
 {
-    std::u32string result;
-    if (text == nullptr) {
-        return result;
-    }
-
-    for (const unsigned char* ch = reinterpret_cast<const unsigned char*>(text); *ch != '\0'; ch++) {
-        result.push_back(gameCharsetDecode(*ch));
-    }
-    return result;
+    return gameCharsetDecodeString(text);
 }
 
 float muiFitTextSize(const std::u32string& text, float width, float size, float minSize)
@@ -795,15 +887,7 @@ float muiFitTextSize(const std::u32string& text, float width, float size, float 
 
 std::string muiEncodeGameText(const std::u32string& text)
 {
-    std::string result;
-    for (char32_t codepoint : text) {
-        // Not in the game's charset: left out.
-        unsigned char ch = gameCharsetEncode(codepoint);
-        if (ch != 0) {
-            result.push_back(static_cast<char>(ch));
-        }
-    }
-    return result;
+    return gameCharsetEncodeString(text);
 }
 
 std::u32string muiDecodeUtf8(const char* text)
@@ -857,6 +941,11 @@ float muiTextWidth(const std::u32string& text, float size)
         int rangeIndex;
         int charIndex;
         const stbtt_packedchar* glyph = findGlyph(atlas, codepoint, &rangeIndex, &charIndex);
+        DynamicGlyph* dynamic = glyph == nullptr ? dynamicGlyphFor(codepoint, static_cast<int>(std::lround(size))) : nullptr;
+        if (dynamic != nullptr) {
+            width += dynamic->advance;
+            continue;
+        }
         if (glyph == nullptr) {
             glyph = findGlyph(atlas, U'?', &rangeIndex, &charIndex);
         }
@@ -879,10 +968,32 @@ void muiDrawText(const std::u32string& text, float x, float y, float size, MuiCo
     // Snap baseline to pixels for crisp text.
     float penX = std::round(x);
     float penY = std::round(y + atlas->ascent);
+    auto flush = [atlas, color]() {
+        if (!gVertices.empty()) {
+            SDL_RenderGeometry(gRenderer, atlas->texture, gVertices.data(), static_cast<int>(gVertices.size()), nullptr, 0);
+            gVertices.clear();
+        }
+    };
+
     for (char32_t codepoint : text) {
         int rangeIndex;
         int charIndex;
         const stbtt_packedchar* glyph = findGlyph(atlas, codepoint, &rangeIndex, &charIndex);
+        DynamicGlyph* dynamic = glyph == nullptr ? dynamicGlyphFor(codepoint, static_cast<int>(std::lround(size))) : nullptr;
+        if (dynamic != nullptr) {
+            flush();
+            SDL_SetTextureColorMod(dynamic->texture, color.r, color.g, color.b);
+            SDL_SetTextureAlphaMod(dynamic->texture, layered(color.a));
+            SDL_FRect dest = {
+                std::round(penX + dynamic->xOffset),
+                std::round(y + atlas->ascent + dynamic->yOffset),
+                static_cast<float>(dynamic->width),
+                static_cast<float>(dynamic->height),
+            };
+            SDL_RenderCopyF(gRenderer, dynamic->texture, nullptr, &dest);
+            penX += dynamic->advance;
+            continue;
+        }
         if (glyph == nullptr) {
             glyph = findGlyph(atlas, U'?', &rangeIndex, &charIndex);
             if (glyph == nullptr) {
@@ -901,7 +1012,7 @@ void muiDrawText(const std::u32string& text, float x, float y, float size, MuiCo
         gVertices.push_back(vertex(quad.x0, quad.y1, color, quad.s0, quad.t1));
     }
 
-    SDL_RenderGeometry(gRenderer, atlas->texture, gVertices.data(), static_cast<int>(gVertices.size()), nullptr, 0);
+    flush();
 }
 
 void muiDrawTextAligned(const std::u32string& text, const MuiRect& rect, float size, MuiColor color, MuiAlign horizontal, MuiAlign vertical)
