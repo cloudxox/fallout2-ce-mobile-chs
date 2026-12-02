@@ -16,11 +16,12 @@ import java.util.regex.Pattern;
 // The release policy, independent of Android and the network.
 final class UpdateRelease {
     static final String RELEASE_PACKAGE = "io.github.imbaner.fallout2ce";
-    static final String RELEASE_REPOSITORY = "imbaner/fallout2-ce-mobile";
+    static final String RELEASE_REPOSITORY = "cloudxox/fallout2-ce-mobile-chs";
     static final long MAX_APK_SIZE = 128 * 1024 * 1024L;
     static final int MAX_METADATA_SIZE = 1024 * 1024;
     static final int MAX_NOTES_LENGTH = 32768;
-    private static final Pattern TAG = Pattern.compile("v([0-9]+)\\.([0-9]+)\\.([0-9]+)-mobile\\.([0-9]+)");
+    private static final Pattern TAG = Pattern.compile(
+        "v([0-9]+)\\.([0-9]+)\\.([0-9]+)-mobile\\.([0-9]+)(?:-chs\\.[0-9]+)?");
 
     private UpdateRelease() {
     }

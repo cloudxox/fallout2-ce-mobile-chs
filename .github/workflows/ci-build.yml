@@ -93,6 +93,11 @@ jobs:
             tests/android/GameLanguageTestMain.java
           java -cp /tmp/android-game-language-test \
             com.alexbatalov.fallout2ce.GameLanguageTestMain
+          javac -encoding UTF-8 -d /tmp/android-update-test \
+            -sourcepath os/android/app/src/main/java \
+            tests/android/UpdateReleaseCompatibilityTestMain.java
+          java -cp /tmp/android-update-test \
+            com.alexbatalov.fallout2ce.UpdateReleaseCompatibilityTestMain
 
       - name: clang-format
         run: |

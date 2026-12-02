@@ -16,6 +16,8 @@ public class UpdateReleaseTest {
     public void versionsFollowTheApkVersionCode() {
         assertEquals(1030006, UpdateRelease.versionCode("v1.3.0-mobile.6"));
         assertEquals(1030007, UpdateRelease.versionCode("v1.3.0-mobile.7"));
+        assertEquals(1030012, UpdateRelease.versionCode("v1.3.0-mobile.12-chs.1"));
+        assertEquals(1030013, UpdateRelease.versionCode("v1.3.0-mobile.13-chs.2"));
         assertEquals(1040001, UpdateRelease.versionCode("v1.4.0-mobile.1"));
         assertEquals(1030101, UpdateRelease.versionCode("v1.3.1-mobile.1"));
         assertTrue(UpdateRelease.versionCode("v1.3.0-mobile.100") > UpdateRelease.versionCode("v1.3.0-mobile.99"));
@@ -40,6 +42,7 @@ public class UpdateReleaseTest {
 
     @Test
     public void debugPackagesRequireAnExplicitSeparateRepository() {
+        assertEquals("cloudxox/fallout2-ce-mobile-chs", UpdateRelease.RELEASE_REPOSITORY);
         assertEquals(UpdateRelease.RELEASE_REPOSITORY, UpdateRelease.repository(UpdateRelease.RELEASE_PACKAGE, "release", false, "someone/test"));
         assertNull(UpdateRelease.repository(UpdateRelease.RELEASE_PACKAGE + ".debug", "debug", true, ""));
         assertNull(UpdateRelease.repository(UpdateRelease.RELEASE_PACKAGE + ".debug", "debug", true, UpdateRelease.RELEASE_REPOSITORY));
