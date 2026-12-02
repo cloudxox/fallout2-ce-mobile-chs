@@ -477,7 +477,9 @@ final class UpdateManager {
         if (!packageName.equals(candidate.packageName)) return "package " + candidate.packageName;
         if (UpdateRelease.RELEASE_PACKAGE.equals(packageName)
             && (candidate.applicationInfo == null || (candidate.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)) return "debuggable";
-        if (!("v" + candidate.versionName).equals(selected.optString("tag"))) return "version name " + candidate.versionName;
+        if (!UpdateRelease.tagMatchesVersionName(selected.optString("tag"), candidate.versionName)) {
+            return "version name " + candidate.versionName;
+        }
         if (code(candidate) != selected.optLong("version") || code(candidate) <= code(installed)) return "version code " + code(candidate) + " over " + code(installed);
         byte[][] installedSigners = signers(installed);
         byte[][] candidateSigners = signers(candidate);

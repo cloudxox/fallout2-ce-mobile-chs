@@ -21,6 +21,8 @@ public class UpdateReleaseTest {
         assertEquals(1040001, UpdateRelease.versionCode("v1.4.0-mobile.1"));
         assertEquals(1030101, UpdateRelease.versionCode("v1.3.1-mobile.1"));
         assertTrue(UpdateRelease.versionCode("v1.3.0-mobile.100") > UpdateRelease.versionCode("v1.3.0-mobile.99"));
+        assertTrue(UpdateRelease.tagMatchesVersionName("v1.3.0-mobile.12-chs.1", "1.3.0-mobile.12"));
+        assertFalse(UpdateRelease.tagMatchesVersionName("v1.3.0-mobile.12-chs.1", "1.3.0-mobile.11"));
     }
 
     @Test

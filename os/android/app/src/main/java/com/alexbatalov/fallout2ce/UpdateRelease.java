@@ -48,6 +48,12 @@ final class UpdateRelease {
         }
     }
 
+    static boolean tagMatchesVersionName(String tag, String versionName) {
+        long tagVersion = versionCode(tag);
+        long apkVersion = versionCode("v" + versionName);
+        return tagVersion > 0 && tagVersion == apkVersion;
+    }
+
     static String assetSuffix(String abi) {
         if ("arm64-v8a".equals(abi)) return "-arm64.apk";
         if ("armeabi-v7a".equals(abi)) return "-armv7.apk";
