@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - main
+      # Feature-branch pushes from this agent do not emit a pull_request
+      # workflow run. Match those branches so Build still produces the test APK.
+      - cursor/**
   pull_request:
     types:
       - opened
