@@ -48,6 +48,11 @@ c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
   tests/game_language_test.cc src/game_language.cc \
   -o /tmp/game_language_test
 /tmp/game_language_test
+
+c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+  tests/mui_text_wrap_test.cc src/mui_text_wrap.cc \
+  -o /tmp/mui_text_wrap_test
+/tmp/mui_text_wrap_test
 ```
 
 ### JVM 兼容测试

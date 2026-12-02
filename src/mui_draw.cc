@@ -1,4 +1,5 @@
 #include "mui_draw.h"
+#include "mui_text_wrap.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1395,38 +1396,9 @@ MuiRect muiFitRect(const MuiRect& rect, float width, float height)
 
 std::vector<std::u32string> muiWrapText(const std::u32string& text, float width, float size)
 {
-    std::vector<std::u32string> lines;
-
-    // Explicit line breaks first.
-    size_t start = 0;
-    while (start <= text.size()) {
-        size_t end = text.find(U'\n', start);
-        std::u32string paragraph = text.substr(start, end == std::u32string::npos ? std::u32string::npos : end - start);
-
-        std::u32string line;
-        size_t position = 0;
-        while (position < paragraph.size()) {
-            size_t space = paragraph.find(U' ', position);
-            std::u32string word = paragraph.substr(position, space == std::u32string::npos ? std::u32string::npos : space - position);
-            position = space == std::u32string::npos ? paragraph.size() : space + 1;
-
-            std::u32string candidate = line.empty() ? word : line + U" " + word;
-            if (!line.empty() && muiTextWidth(candidate, size) > width) {
-                lines.push_back(line);
-                line = word;
-            } else {
-                line = candidate;
-            }
-        }
-        lines.push_back(line);
-
-        if (end == std::u32string::npos) {
-            break;
-        }
-        start = end + 1;
-    }
-
-    return lines;
+    return muiWrapTextToWidth(text, width, [size](const std::u32string& value) {
+        return muiTextWidth(value, size);
+    });
 }
 
 } // namespace fallout

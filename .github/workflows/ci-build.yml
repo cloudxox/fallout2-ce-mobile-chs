@@ -95,6 +95,10 @@ jobs:
             tests/game_language_test.cc src/game_language.cc \
             -o /tmp/game_language_test
           /tmp/game_language_test
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/mui_text_wrap_test.cc src/mui_text_wrap.cc \
+            -o /tmp/mui_text_wrap_test
+          /tmp/mui_text_wrap_test
           javac -encoding UTF-8 -d /tmp/android-game-language-test \
             -sourcepath os/android/app/src/main/java \
             tests/android/GameLanguageTestMain.java

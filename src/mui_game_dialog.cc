@@ -29,6 +29,18 @@ namespace {
     // Tab column of game screens, dp.
     constexpr float kTabColumnWidthDp = screen_plan::kTabColumnWidthDp;
 
+    // Settings → Display → 游戏文字大小. 115 is that slider's default, which
+    // is the size this screen used before the slider applied to talk text.
+    // Apply writes settings.touch.game_text_scale before the next frame.
+    float talkTextSize(const MuiContext& ui, float dp)
+    {
+        float percent = static_cast<float>(settings.touch.game_text_scale);
+        if (percent < 1.0f) {
+            percent = 115.0f;
+        }
+        return ui.dp(dp * percent / 115.0f);
+    }
+
     // Game screen windows (`muiScreenFrame`), dp: the largest window (the
     // size the screens' tablet layouts are made for), the least margin to
     // the screen's edges, the gap to the tab column outside (all of
@@ -324,7 +336,7 @@ namespace {
         const MuiTheme& theme = muiTheme();
         ui.panel(rect);
 
-        float size = ui.dp(tall ? 18.0f : 17.0f);
+        float size = talkTextSize(ui, tall ? 18.0f : 17.0f);
         float lineHeight = std::max(muiLineHeight(size), ui.dp(tall ? 27.0f : 0.0f));
         MuiRect content = tall ? rect.inset(ui.dp(18.0f), ui.dp(12.0f)) : rect.inset(ui.dp(12.0f), ui.dp(10.0f));
 
@@ -359,7 +371,7 @@ namespace {
 
         // In windows the scroll bar gets its room at the right.
         MuiRect rect = tall ? MuiRect { area.x, area.y, area.w - ui.dp(12.0f), area.h } : area;
-        float size = ui.dp(tall ? 17.0f : 16.0f);
+        float size = talkTextSize(ui, tall ? 17.0f : 16.0f);
         float paddingX = ui.dp(tall ? 18.0f : 10.0f);
         float paddingY = ui.dp(tall ? 12.0f : 7.0f);
         float gap = ui.dp(tall ? 8.0f : 6.0f);
@@ -834,7 +846,7 @@ namespace {
         const MuiTheme& theme = muiTheme();
         ui.panel(rect);
 
-        float size = ui.dp(16.0f);
+        float size = talkTextSize(ui, 16.0f);
         float lineHeight = muiLineHeight(size);
         float paragraphGap = ui.dp(8.0f);
         MuiRect content = rect.inset(ui.dp(12.0f), ui.dp(10.0f));

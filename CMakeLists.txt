@@ -442,6 +442,8 @@ set(FALLOUT_PLATFORM_SOURCES
     "src/mui_screens.h"
     "src/mui_draw.cc"
     "src/mui_draw.h"
+    "src/mui_text_wrap.cc"
+    "src/mui_text_wrap.h"
     "src/mui_floating_text.cc"
     "src/mui_floating_text.h"
     "src/touch.h"
