@@ -990,8 +990,14 @@ every screen on the new scalable UI, visual style/textures later via theme).
   party_loot_and_barter`), looted side (name, arrows between dead critters at
   the tile), filters, grids, weights, "Give all" (Inventory Filter) and "Take
   all" (the game's, weight checked) of the shown items; none of them while
-  stealing. No party equipment slots (CE's stealing-from-party-member
-  addition). Game messages show as a toast (`muiLootMessage`). Autotest:
+  stealing. The looted grid is the classic window's inventory, then the
+  gear stealing has set aside (both hands and worn armor, not only the
+  wide window's party slots) and pickable items on that tile. Taking the
+  gear puts it back, runs the steal check, unequips, then `itemMove`
+  (weight still applies); a failure or being caught leaves it worn, and
+  the end of looting still restores whatever remains. A container that
+  holds something opens on tap (drag still moves it). Each cell shows the
+  item's name. Game messages show as a toast (`muiLootMessage`). Autotest:
   `--dev-autotest-scenario=loot`.
 - Gestures of item lists (inventory, barter, loot): tap - info (barter: move),
   holding still - the game's action menu as a radial around the finger

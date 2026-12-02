@@ -5693,6 +5693,82 @@ static void inventoryPerformQueuedActions()
     }
 }
 
+// Put the stripped gear back on the steal target after a take attempt.
+static void lootRestripTarget()
+{
+    if (partyTargetEquipped == nullptr || partyBaseTarget == nullptr) {
+        return;
+    }
+
+    *partyTargetEquipped = critterStripEquipped(partyBaseTarget);
+    lootSetTakenOut();
+}
+
+// Take one equipped item the loot screen removed while stealing.
+//
+// The item is not in the inventory, so `inventoryLootTransfer` cannot move
+// it. It goes back first (the same restore the party slots use). The steal
+// check runs before anything is unequipped: a failure or being caught leaves
+// the gear worn. A success unequips (hand flags, armor stats) and then
+// `itemMove`, which still enforces weight. Whatever is left is stripped
+// again so the end of looting can restore it once.
+static InventoryMoveResult lootTakeStrippedItem(Object* item, int* stealXpOverride)
+{
+    *stealXpOverride = -1;
+    if (!_gIsSteal || partyTargetEquipped == nullptr || partyBaseTarget == nullptr || item == nullptr) {
+        return INVENTORY_MOVE_RESULT_FAILED;
+    }
+
+    const bool isLeft = item == partyTargetEquipped->leftHand;
+    const bool isRight = item == partyTargetEquipped->rightHand;
+    const bool isArmor = item == partyTargetEquipped->armor;
+    if (!isLeft && !isRight && !isArmor) {
+        return INVENTORY_MOVE_RESULT_FAILED;
+    }
+
+    const int itemId = item->id;
+    const bool twoHanded = isLeft && isRight;
+
+    // `critterRestoreEquipped` clears the struct after putting the items back.
+    critterRestoreEquipped(partyBaseTarget, *partyTargetEquipped);
+    lootSetTakenOut();
+
+    if (_inven_dude == gDude) {
+        SkillStealResult stealResult = skillsPerformStealing(_inven_dude, partyBaseTarget, item, 1, false, stealXpOverride);
+        if (stealResult == SkillStealResult::Caught) {
+            lootRestripTarget();
+            return INVENTORY_MOVE_RESULT_CAUGHT_STEALING;
+        }
+        if (stealResult != SkillStealResult::Success) {
+            lootRestripTarget();
+            return INVENTORY_MOVE_RESULT_FAILED;
+        }
+    }
+
+    int unequipRc = -1;
+    if (isArmor) {
+        unequipRc = unequipLootArmorFunc(partyBaseTarget);
+    } else if (isRight || twoHanded) {
+        unequipRc = inventoryUnequipFunc(partyBaseTarget, HAND_RIGHT, false);
+    } else {
+        unequipRc = inventoryUnequipFunc(partyBaseTarget, HAND_LEFT, false);
+    }
+
+    InventoryMoveResult result = INVENTORY_MOVE_RESULT_FAILED;
+    if (unequipRc == 0) {
+        Object* movedItem = inventoryFindById(partyBaseTarget, itemId);
+        if (movedItem != nullptr && itemMove(partyBaseTarget, _inven_dude, movedItem, 1) == 0) {
+            result = INVENTORY_MOVE_RESULT_SUCCESS;
+        } else {
+            // You cannot pick that up. You are at your maximum weight capacity.
+            inventoryDisplayMessage(25);
+        }
+    }
+
+    lootRestripTarget();
+    return result;
+}
+
 // 0x473904
 int inventoryOpenLooting(Object* looter, Object* target)
 {
@@ -5913,7 +5989,7 @@ int inventoryOpenLooting(Object* looter, Object* target)
                 break;
             }
 
-            static const char* const kLootActions[] = { "move", "action menu", "take all", "give all", "give to party member", "select party member", "switch target", "close container" };
+            static const char* const kLootActions[] = { "move", "action menu", "take all", "give all", "give to party member", "select party member", "switch target", "close container", "take ground", "take equipped", "open container" };
             actionLog("%s: %s%s%s, index %d, left%s, right%s",
                 _gIsSteal ? "steal" : "loot",
                 kLootActions[static_cast<int>(action.type)],
@@ -5952,20 +6028,29 @@ int inventoryOpenLooting(Object* looter, Object* target)
                 }
 
                 // Like the game's "Take all" of the shown items: all of them
-                // if they fit.
+                // if they fit. Items on the target's tile are picked up with
+                // the game's pickup (weight and the item's script).
                 int weight = 0;
                 for (Object* item : action.items) {
-                    weight += itemGetWeight(item) * inventoryListQuantity(_target_pud, item);
+                    int quantity = inventoryListQuantity(_target_pud, item);
+                    if (quantity != 0) {
+                        weight += itemGetWeight(item) * quantity;
+                    } else {
+                        weight += itemGetWeight(item);
+                    }
                 }
 
                 int maxCarryWeight = critterGetStat(_inven_dude, STAT_CARRY_WEIGHT);
                 int currentWeight = objectGetInventoryWeight(_inven_dude);
                 if (weight <= maxCarryWeight - currentWeight) {
                     soundPlayFile("ib1p1xx1");
+                    Object* groundTarget = _target_stack[0];
                     for (Object* item : action.items) {
                         int quantity = inventoryListQuantity(_target_pud, item);
                         if (quantity != 0) {
                             itemMove(rightOwner, _inven_dude, item, quantity);
+                        } else if (groundTarget != nullptr && item->owner == nullptr && item->tile == groundTarget->tile && item->elevation == groundTarget->elevation) {
+                            objectPickup(_inven_dude, item);
                         }
                     }
                 } else {
@@ -6029,6 +6114,36 @@ int inventoryOpenLooting(Object* looter, Object* target)
             case LootActionType::CloseContainer:
                 _container_exit(action.fromTarget ? 2501 : 2500, INVENTORY_WINDOW_TYPE_LOOT);
                 break;
+            case LootActionType::TakeGround: {
+                Object* groundTarget = _target_stack[0];
+                if (action.item == nullptr || groundTarget == nullptr || action.item->owner != nullptr) {
+                    break;
+                }
+                if (action.item->tile != groundTarget->tile || action.item->elevation != groundTarget->elevation) {
+                    break;
+                }
+                if (FrmId(action.item).objectType() != OBJ_TYPE_ITEM) {
+                    break;
+                }
+                objectPickup(_inven_dude, action.item);
+                break;
+            }
+            case LootActionType::TakeEquipped: {
+                _gStealCount += 1;
+                _gStealSize += itemGetSize(_stack[_curr_stack]);
+
+                int stealXpOverride = -1;
+                InventoryMoveResult rc = lootTakeStrippedItem(action.item, &stealXpOverride);
+                countSteal(rc, stealXpOverride);
+                break;
+            }
+            case LootActionType::OpenContainer: {
+                int keyCode = inventoryListKeyCode(action.item, action.fromTarget);
+                if (keyCode != -1 && itemGetType(action.item) == ITEM_TYPE_CONTAINER) {
+                    _container_enter(keyCode, INVENTORY_WINDOW_TYPE_LOOT);
+                }
+                break;
+            }
             }
         }
     };
@@ -6652,6 +6767,14 @@ bool lootGetView(LootView* view)
     view->targetIndex = gLootTargetIndex;
     view->weight = inventoryGetCritterWeight();
     view->carryWeight = ProtoId(_stack[0]).objectType() == OBJ_TYPE_CRITTER ? critterGetStat(_stack[0], STAT_CARRY_WEIGHT) : 0;
+    view->targetLeftHand = nullptr;
+    view->targetRightHand = nullptr;
+    view->targetArmor = nullptr;
+    if (_gIsSteal && _target_curr_stack == 0 && partyTargetEquipped != nullptr && _target_stack[0] == partyBaseTarget) {
+        view->targetLeftHand = partyTargetEquipped->leftHand;
+        view->targetRightHand = partyTargetEquipped->rightHand;
+        view->targetArmor = partyTargetEquipped->armor;
+    }
     return true;
 }
 

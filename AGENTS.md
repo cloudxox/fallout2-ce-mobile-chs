@@ -108,9 +108,14 @@ c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
 /tmp/game_language_test
 
 c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
-  tests/mui_text_wrap_test.cc src/mui_text_wrap.cc \
-  -o /tmp/mui_text_wrap_test
+ tests/mui_text_wrap_test.cc src/mui_text_wrap.cc \
+ -o /tmp/mui_text_wrap_test
 /tmp/mui_text_wrap_test
+
+c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+ tests/loot_visible_items_test.cc \
+ -o /tmp/loot_visible_items_test
+/tmp/loot_visible_items_test
 ```
 
 Java regression tests require JDK 17. Android, web and desktop commands are in

@@ -9,8 +9,10 @@
 #include "inventory.h"
 #include "item.h"
 #include "kb.h"
+#include "loot_visible_items.h"
 #include "mui_icons.h"
 #include "object.h"
+#include "proto.h"
 
 namespace fallout {
 
@@ -42,13 +44,106 @@ namespace {
         return muiDecodeUtf8(std::to_string(value).c_str());
     }
 
+    struct LootEntry {
+        Object* item;
+        int quantity;
+        LootVisibleKind kind;
+        int slot;
+    };
+
+    // Pickable items lying on the looted object's tile. Hidden items are
+    // already left out by the object list. The target itself (a container
+    // on that tile) is not one of them, and neither is a container that
+    // cannot be picked up: that one is opened on its own.
+    std::vector<Object*> lootGroundItems(const LootView& view)
+    {
+        std::vector<Object*> items;
+        if (view.rightContainer != nullptr || view.target == nullptr || view.target->tile < 0) {
+            return items;
+        }
+
+        Object** objects = nullptr;
+        int count = objectListCreate(view.target->tile, view.target->elevation, OBJ_TYPE_ITEM, &objects);
+        if (count > 0 && objects != nullptr) {
+            for (int index = 0; index < count; index++) {
+                Object* object = objects[index];
+                if (object == view.target || object == view.rightOwner) {
+                    continue;
+                }
+                if (!_proto_action_can_pickup(ProtoId(object))) {
+                    continue;
+                }
+                items.push_back(object);
+            }
+            objectListFree(objects);
+        }
+        return items;
+    }
+
+    std::vector<LootEntry> lootEntries(Side side, const LootView& view, const MuiItemFilterState& filter)
+    {
+        Object* owner = side == SIDE_LEFT ? view.leftOwner : view.rightOwner;
+        std::vector<MuiListItem> inventory = muiInventoryItems(owner, filter);
+
+        std::vector<Object*> inventoryItems;
+        std::vector<int> quantities;
+        inventoryItems.reserve(inventory.size());
+        for (const MuiListItem& entry : inventory) {
+            inventoryItems.push_back(entry.item);
+            quantities.push_back(entry.quantity);
+        }
+
+        auto shown = [&](Object* item) -> Object* {
+            if (item == nullptr || !muiItemMatchesFilter(item, filter)) {
+                return nullptr;
+            }
+            return item;
+        };
+
+        std::vector<Object*> ground;
+        if (side == SIDE_RIGHT) {
+            for (Object* item : lootGroundItems(view)) {
+                if (muiItemMatchesFilter(item, filter)) {
+                    ground.push_back(item);
+                }
+            }
+        }
+
+        LootVisibleSource<Object> source;
+        source.inventory = inventoryItems.empty() ? nullptr : inventoryItems.data();
+        source.inventoryCount = static_cast<int>(inventoryItems.size());
+        source.leftHand = side == SIDE_RIGHT ? shown(view.targetLeftHand) : nullptr;
+        source.rightHand = side == SIDE_RIGHT ? shown(view.targetRightHand) : nullptr;
+        source.armor = side == SIDE_RIGHT ? shown(view.targetArmor) : nullptr;
+        source.ground = ground.empty() ? nullptr : ground.data();
+        source.groundCount = static_cast<int>(ground.size());
+
+        std::vector<LootEntry> entries;
+        for (const LootVisibleItem<Object>& visible : lootVisibleItems(source)) {
+            int quantity = 1;
+            if (visible.kind == LootVisibleKind::Inventory) {
+                for (int index = 0; index < source.inventoryCount; index++) {
+                    if (inventoryItems[index] == visible.item) {
+                        quantity = quantities[index];
+                        break;
+                    }
+                }
+            }
+            entries.push_back({ visible.item, quantity, visible.kind, visible.slot });
+        }
+        return entries;
+    }
+
     // Loot screen: player side (party tabs, filters, grid, "Give all") and
     // what is looted (name, dead critters at the tile, filters, grid, "Take
-    // all"). Tap moves an item to the other side, long press opens the
-    // game's action menu, dragging moves it too and gives player's items to
-    // party members over their tabs. Stealing goes through the same moves
-    // (the game checks every one). Runs over the game's looting (see
-    // `lootQueueAction`).
+    // all"). The looted grid is the classic window's inventory, plus gear
+    // stealing has set aside and pickable items on that tile. Each cell
+    // shows the item's name. Tap moves an item; a container that has
+    // something in it opens instead (drag still moves the container). Long
+    // press opens the game's action menu. Dragging moves an item too and
+    // gives player's items to party members over their tabs. Stealing goes
+    // through the same checks as a mouse move, including gear that was
+    // taken off. Runs over the game's looting (see `lootQueueAction`).
     class LootScreen : public MuiScreen {
     public:
         LootScreen()
@@ -66,6 +161,8 @@ namespace {
             if (active && !wasActive) {
                 filters[SIDE_LEFT] = MuiItemFilterState();
                 filters[SIDE_RIGHT] = MuiItemFilterState();
+                previews[SIDE_LEFT].clear();
+                previews[SIDE_RIGHT].clear();
             }
             wasActive = active;
             return active;
@@ -76,8 +173,9 @@ namespace {
 
     private:
         bool wasActive = false;
+        std::u32string previews[SIDE_COUNT];
         MuiItemFilterState filters[SIDE_COUNT];
-        std::vector<MuiListItem> lists[SIDE_COUNT];
+        std::vector<LootEntry> lists[SIDE_COUNT];
         // Tablet windows: the roomy sizes (`muiIsTallContent`).
         bool tall = false;
         MuiRect listRects[SIDE_COUNT];
@@ -131,8 +229,8 @@ namespace {
         muiStrokeRoundRect(back, ui.dp(theme.radius), ui.dp(theme.borderWidth), backPressed ? theme.accent : theme.buttonBorder);
         muiDrawIcon(MuiIcon::Back, back.centerX(), back.centerY(), back.w * 0.46f, theme.accent);
 
-        lists[SIDE_LEFT] = muiInventoryItems(view.leftOwner, filters[SIDE_LEFT]);
-        lists[SIDE_RIGHT] = muiInventoryItems(view.rightOwner, filters[SIDE_RIGHT]);
+        lists[SIDE_LEFT] = lootEntries(SIDE_LEFT, view, filters[SIDE_LEFT]);
+        lists[SIDE_RIGHT] = lootEntries(SIDE_RIGHT, view, filters[SIDE_RIGHT]);
 
         tall = muiIsTallContent(ui);
         float gap = ui.dp(12.0f);
@@ -153,7 +251,24 @@ namespace {
             y += filterHeight + rowGap;
 
             float listHeight = content.bottom() - bottomHeight - rowGap - y;
+            // Name under the grid when the list still has room for a row.
+            // A short frame keeps the rows instead of clipping them away.
+            float previewHeight = ui.dp(22.0f);
+            bool showPreview = listHeight > previewHeight + rowGap + ui.dp(72.0f);
+            if (showPreview) {
+                listHeight -= previewHeight + rowGap;
+            }
+            float minList = ui.dp(64.0f);
+            if (listHeight < minList) {
+                y -= minList - listHeight;
+                listHeight = minList;
+            }
             buildList(ui, view, static_cast<Side>(side), { x, y, sideWidth, listHeight });
+            if (showPreview) {
+                MuiRect preview = { x, y + listHeight + rowGap, sideWidth, previewHeight };
+                muiFillRoundRect(preview, ui.dp(4.0f), kListBackground);
+                muiDrawTextAligned(previews[side], preview.inset(ui.dp(4.0f), 0.0f), ui.dp(11.0f), theme.accent, MuiAlign::Center, MuiAlign::Center);
+            }
             buildBottom(ui, view, static_cast<Side>(side), { x, content.bottom() - bottomHeight, sideWidth, bottomHeight });
         }
 
@@ -286,8 +401,9 @@ namespace {
         float gap = ui.dp(tall ? 6.0f : 4.0f);
         MuiRect area = rect.inset(gap);
         int columns = muiItemColumns(ui, area.w, gap, tall);
-        float cell = (area.w - gap * (columns - 1)) / columns;
-        const std::vector<MuiListItem>& items = lists[side];
+        float cell = columns > 0 ? (area.w - gap * (columns - 1)) / columns : area.w;
+        const std::vector<LootEntry>& items = lists[side];
+        previews[side].clear();
         int rows = (static_cast<int>(items.size()) + columns - 1) / columns;
         float contentHeight = rows * (cell + gap);
 
@@ -308,7 +424,8 @@ namespace {
             touchRect.y = std::max(cellRect.y, area.y);
             touchRect.h = std::min(cellRect.bottom(), area.bottom()) - touchRect.y;
 
-            Object* item = items[index].item;
+            const LootEntry& entry = items[index];
+            Object* item = entry.item;
             std::string cellId = id + "." + std::to_string(index);
             ui.mark(id + ".pid." + std::to_string(item->pid), touchRect);
 
@@ -317,15 +434,26 @@ namespace {
             bool tapped = ui.touchable(cellId, touchRect, &pressed, &longPressed);
             bool dragged = ui.dragSource(cellId, side * kPayloadSideStride + index, !scrollable);
 
+            std::u32string name = muiDecodeGameText(objectGetName(item));
+            if ((pressed && !scrolling) || previews[side].empty()) {
+                previews[side] = name + U"  " + number(itemGetWeight(item)) + U"  $" + number(itemGetCost(item));
+            }
+
             if (dragged) {
                 // Placeholder, the item follows the finger.
                 muiStrokeRoundRect(cellRect, ui.dp(5.0f), ui.dp(1.0f), theme.buttonBorder);
                 continue;
             }
 
-            muiDrawItemCell(ui, cellRect, item, items[index].quantity, pressed);
+            muiDrawItemCell(ui, cellRect, item, entry.quantity, pressed);
+            float nameSize = ui.dp(10.0f);
+            MuiRect nameRect = { cellRect.x + ui.dp(3.0f), cellRect.y + ui.dp(2.0f), cellRect.w - ui.dp(6.0f), muiLineHeight(nameSize) };
+            muiFillRect(nameRect, theme.panel.withAlpha(210));
+            muiPushClip(nameRect);
+            muiDrawTextAligned(name, nameRect, nameSize, theme.text, MuiAlign::Start, MuiAlign::Center);
+            muiPopClip();
 
-            if (longPressed && !scrolling) {
+            if (longPressed && !scrolling && entry.kind == LootVisibleKind::Inventory) {
                 LootAction action;
                 action.type = LootActionType::OpenActionMenu;
                 action.item = item;
@@ -333,7 +461,19 @@ namespace {
                 muiToScreen(ui.pointerX(), ui.pointerY(), &(action.x), &(action.y));
                 lootQueueAction(action);
             } else if (tapped && !scrolling) {
-                queue(LootActionType::Move, item, side == SIDE_RIGHT);
+                bool containerWithItems = entry.kind == LootVisibleKind::Inventory
+                    && side == SIDE_RIGHT
+                    && itemGetType(item) == ITEM_TYPE_CONTAINER
+                    && item->data.inventory.length > 0;
+                if (entry.kind == LootVisibleKind::Equipped) {
+                    queue(LootActionType::TakeEquipped, item, true, entry.slot);
+                } else if (entry.kind == LootVisibleKind::Ground) {
+                    queue(LootActionType::TakeGround, item, true);
+                } else if (containerWithItems) {
+                    queue(LootActionType::OpenContainer, item, true);
+                } else {
+                    queue(LootActionType::Move, item, side == SIDE_RIGHT);
+                }
             }
         }
         muiPopClip();
@@ -380,17 +520,22 @@ namespace {
             return;
         }
 
-        const std::vector<MuiListItem>& items = lists[side];
+        const std::vector<LootEntry>& items = lists[side];
         float buttonWidth = rect.w * 0.55f;
         MuiRect button = { side == SIDE_LEFT ? rect.right() - buttonWidth : rect.x, rect.y, buttonWidth, rect.h };
         bool pressed;
         if (ui.touchable(side == SIDE_LEFT ? "loot.give_all" : "loot.take_all", button, &pressed) && !items.empty()) {
             LootAction action;
             action.type = side == SIDE_LEFT ? LootActionType::GiveAll : LootActionType::TakeAll;
-            for (const MuiListItem& entry : items) {
+            for (const LootEntry& entry : items) {
+                if (entry.kind == LootVisibleKind::Equipped) {
+                    continue;
+                }
                 action.items.push_back(entry.item);
             }
-            lootQueueAction(action);
+            if (!action.items.empty()) {
+                lootQueueAction(action);
+            }
         }
 
         bool primary = side == SIDE_RIGHT;
@@ -436,10 +581,11 @@ namespace {
         if (side < 0 || side >= SIDE_COUNT || index >= static_cast<int>(lists[side].size())) {
             return;
         }
-        Object* item = lists[side][index].item;
+        const LootEntry& entry = lists[side][index];
+        Object* item = entry.item;
 
         // Player side item over another party member's tab: give it.
-        if (side == SIDE_LEFT && !view.partySwitchesTarget) {
+        if (side == SIDE_LEFT && entry.kind == LootVisibleKind::Inventory && !view.partySwitchesTarget) {
             for (int tab = 0; tab < static_cast<int>(partyTabRects.size()); tab++) {
                 if (tab != view.partyIndex && ui.dropped(partyTabRects[tab], nullptr)) {
                     if (inventoryPartyMemberIsReachable(view.party[tab])) {
@@ -454,7 +600,13 @@ namespace {
 
         int other = side == SIDE_LEFT ? SIDE_RIGHT : SIDE_LEFT;
         if (ui.dropped(listRects[other], nullptr)) {
-            queue(LootActionType::Move, item, side == SIDE_RIGHT);
+            if (entry.kind == LootVisibleKind::Equipped) {
+                queue(LootActionType::TakeEquipped, item, true, entry.slot);
+            } else if (entry.kind == LootVisibleKind::Ground) {
+                queue(LootActionType::TakeGround, item, true);
+            } else {
+                queue(LootActionType::Move, item, side == SIDE_RIGHT);
+            }
         }
     }
 
@@ -472,7 +624,7 @@ namespace {
             return;
         }
 
-        const MuiListItem& entry = lists[side][index];
+        const LootEntry& entry = lists[side][index];
         muiDrawDraggedItem(ui, entry.item, entry.quantity, -1);
     }
 
