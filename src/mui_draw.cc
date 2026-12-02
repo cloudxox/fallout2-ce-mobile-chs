@@ -166,6 +166,12 @@ namespace {
         }
 
         Font& font = gFonts[0];
+        if (font.loaded) {
+            return &font;
+        }
+        if (font.failed) {
+            return nullptr;
+        }
         font.data.assign(data, data + size);
         if (!stbtt_InitFont(&font.info, font.data.data(), stbtt_GetFontOffsetForIndex(font.data.data(), 0))) {
             font.data.clear();
