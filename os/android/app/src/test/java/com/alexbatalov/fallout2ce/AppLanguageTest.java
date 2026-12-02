@@ -10,8 +10,10 @@ public class AppLanguageTest {
         assertEquals("en", AppLanguage.tagForGameLanguage("english"));
         assertEquals("zh-CN", AppLanguage.tagForGameLanguage("chinese"));
         assertEquals("zh-CN", AppLanguage.tagForGameLanguage("chs"));
+        assertEquals("zh-CN", AppLanguage.tagForGameLanguage("zh-Hans"));
         assertEquals("zh-TW", AppLanguage.tagForGameLanguage("cht"));
         assertEquals("zh-TW", AppLanguage.tagForGameLanguage("traditional-chinese"));
+        assertEquals("zh-TW", AppLanguage.tagForGameLanguage("zh-Hant"));
     }
 
     @Test

@@ -186,6 +186,7 @@ int gameInitWithOptions(const char* windowTitle, bool isMapper, int font, Window
         sfallConfigExit();
         return -1;
     }
+    gameLanguageInit();
 
     // Content config reads from the VFS, so it must be initialized after gameDbInit.
     contentConfigInit();

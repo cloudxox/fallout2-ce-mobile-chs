@@ -1,5 +1,6 @@
 #include "game_charset.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include <string>
@@ -7,8 +8,10 @@
 #include <SDL.h>
 
 #include "chs_font_manager.h"
+#include "db.h"
 #include "debug.h"
 #include "font_manager.h"
+#include "game_language.h"
 #include "message.h"
 #include "platform_compat.h"
 #include "settings.h"
@@ -863,8 +866,17 @@ namespace {
         { "estonian", "et", &kBaltic },
         { "chinese", "zh", &kChinese },
         { "chs", "zh", &kChinese },
+        { "simplified", "zh", &kChinese },
+        { "simplified-chinese", "zh", &kChinese },
+        { "zh-cn", "zh", &kChinese },
+        { "zh-hans", "zh", &kChinese },
         { "cht", "zh", &kTraditionalChinese },
         { "traditional-chinese", "zh", &kTraditionalChinese },
+        { "traditional", "zh", &kTraditionalChinese },
+        { "zh-tw", "zh", &kTraditionalChinese },
+        { "zh-hk", "zh", &kTraditionalChinese },
+        { "zh-mo", "zh", &kTraditionalChinese },
+        { "zh-hant", "zh", &kTraditionalChinese },
     };
 
     // Letters of an alphabet drawn as Latin ones in its fonts (by the
@@ -1108,6 +1120,79 @@ namespace {
     }
 
 } // namespace
+
+namespace {
+
+    bool textLanguageExists(const char* language)
+    {
+        static const char* const files[] = {
+            "game\\misc.msg",
+            "game\\stat.msg",
+            "game\\skill.msg",
+        };
+        char path[COMPAT_MAX_PATH];
+        for (const char* file : files) {
+            snprintf(path, sizeof(path), "text\\%s\\%s", language, file);
+            File* stream = fileOpen(path, "rb");
+            if (stream != nullptr) {
+                fileClose(stream);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool anyTextLanguageExists(const char* const* names, size_t count)
+    {
+        for (size_t index = 0; index < count; index++) {
+            if (textLanguageExists(names[index])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+} // namespace
+
+void gameLanguageInit()
+{
+    static const char* const simplified[] = {
+        "chs",
+        "chinese",
+        "simplified",
+        "simplified-chinese",
+        "zh",
+        "zh-cn",
+        "zh-hans",
+    };
+    static const char* const traditional[] = {
+        "cht",
+        "traditional",
+        "traditional-chinese",
+        "zh-tw",
+        "zh-hk",
+        "zh-mo",
+        "zh-hant",
+    };
+    const char* configured = settings.system.language.c_str();
+    bool hasConfigured = textLanguageExists(configured);
+    bool hasSimplified = anyTextLanguageExists(simplified, sizeof(simplified) / sizeof(simplified[0]));
+    bool hasTraditional = anyTextLanguageExists(traditional, sizeof(traditional) / sizeof(traditional[0]));
+    const char* selected = gameLanguage(configured,
+        hasConfigured,
+        hasSimplified,
+        hasTraditional);
+    if (settings.system.language != selected) {
+        if (compat_stricmp(configured, selected) != 0) {
+            debugPrint("Game language: %s -> %s (TEXT folders: chs=%d cht=%d)\n",
+                configured,
+                selected,
+                hasSimplified ? 1 : 0,
+                hasTraditional ? 1 : 0);
+        }
+        settings.system.language = selected;
+    }
+}
 
 void gameCharsetInit()
 {

@@ -4,7 +4,7 @@
 
 **A touch port for your own copy of Fallout 2.** Every screen of the game is rebuilt for fingers: no cursor, nothing to switch. An Android app, and a web app for iPhone and iPad that installs to the Home Screen and plays offline. Phones and tablets, in landscape. Built on [Fallout 2: Community Engine](https://github.com/fallout2-ce/fallout2-ce). Free. **Beta.**
 
-**[Android: download the APK](https://github.com/imbaner/fallout2-ce-mobile/releases/latest)** · **[iPhone and iPad: play.f2touch.com](https://play.f2touch.com)** · [Telegram](https://t.me/imbaner) · [YouTube](https://www.youtube.com/@imbaner_dev) · [Report a problem](https://github.com/imbaner/fallout2-ce-mobile/issues)
+**[Android: download the APK](https://github.com/cloudxox/fallout2-ce-mobile-chs/releases/latest)** · **[iPhone and iPad: play.f2touch.com](https://play.f2touch.com)** · [Telegram](https://t.me/imbaner) · [YouTube](https://www.youtube.com/@imbaner_dev) · [Report a problem](https://github.com/cloudxox/fallout2-ce-mobile-chs/issues)
 
 This is an **unofficial, fan-made, modified version** of Fallout 2 CE. It is not affiliated with or endorsed by Microsoft, Bethesda Softworks, ZeniMax Media or Interplay. Fallout is a trademark of its owners. The app contains **no game data**: you need your own copy of Fallout 2 ([GOG](https://www.gog.com/game/fallout_2), [Steam](https://store.steampowered.com/app/38410), [Epic Games](https://store.epicgames.com/p/fallout-2)).
 
@@ -38,10 +38,17 @@ Traditional Chinese:
 - `language=cht` or `language=traditional-chinese`: Big5/CP950 with Noto
   Sans TC.
 
+The game data may keep the text in either `text/CHS` or
+`data/Text/CHS`; Simplified and Traditional spellings of the language name
+are normalized automatically. `fonts/chs/font.ini` and the flat
+`fonts/font.ini` are tried first, and an invalid external pack falls back to
+the bundled Noto fonts.
+
 The launcher, game list, import screen and dialogs follow the selected
 game's language. Game text, save names, dialogue, message logs and the mobile
-UI use the matching decoder, so Traditional Chinese is no longer shown as
-mojibake. CJK line breaking never splits a two-byte character.
+UI use the matching decoder. Device-side verification of the supplied
+Simplified and Traditional packages is still required after installation.
+CJK line breaking never splits a two-byte character.
 
 The bundled Noto fonts are licensed under the SIL Open Font License 1.1.
 **Settings → Display → Game text size** enlarges Chinese dialogue and messages
@@ -53,7 +60,7 @@ independently of the mobile interface. The default is 115%.
 2. Copy your Fallout 2 folder from a computer to the phone: as is, or as one archive (cable, cloud drive, messenger). Mods installed there (for example [RPU](https://github.com/BGforgeNet/Fallout2_Restoration_Project)) and saves come along.
 3. Start the app and choose that folder or archive.
 
-Tested on a Redmi 15C (Android 16); players also run it on tablets (Alldocube). Later versions install over earlier ones; the game and saves stay.
+Tested on a Redmi 15C (Android 16); players also run it on tablets (Alldocube). Later versions install over earlier ones when they use the same signing key; the game and saves stay. If a test build was installed after re-signing it with another key, uninstall that test build before installing the official APK.
 
 ## Play on iPhone and iPad (web app)
 
@@ -121,7 +128,12 @@ cd os/android
 ./gradlew assembleRelease -PabiFilters=arm64-v8a
 ```
 
-A release build is signed with your own key: point the Gradle property `fallout2ce.releaseKeystoreProperties` to a properties file with `storeFile`, `storePassword`, `keyAlias`, `keyPassword` (never commit it). Desktop builds are as upstream's (CMake).
+A release build uses your own key when `fallout2ce.releaseKeystoreProperties`
+points to a properties file with `storeFile`, `storePassword`, `keyAlias`,
+and `keyPassword` (never commit it). Without it, the build falls back to the
+Android debug key so the APK is still signed and installable. The release
+workflow runs `apksigner verify` and refuses to publish an unsigned APK.
+Desktop builds are as upstream's (CMake).
 
 Web: see [the web build instructions](os/web/README.md) for the complete static app build and local RPU testing.
 

@@ -889,10 +889,14 @@ public class ImportActivity extends Activity {
     // "russian" of the game's config in the phone's language ("русский").
     static String languageName(String language) {
         String code;
-        switch (language.toLowerCase(Locale.ROOT)) {
+        switch (GameLanguage.canonical(language)) {
         case "english":
             code = "en";
             break;
+        case "chs":
+            return "简体中文";
+        case "cht":
+            return "繁體中文";
         case "russian":
             code = "ru";
             break;
@@ -914,12 +918,6 @@ public class ImportActivity extends Activity {
         case "portuguese":
             code = "pt";
             break;
-        case "chinese":
-        case "chs":
-            return "简体中文";
-        case "cht":
-        case "traditional-chinese":
-            return "繁體中文";
         default:
             return language;
         }

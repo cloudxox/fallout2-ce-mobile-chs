@@ -227,7 +227,7 @@ final class GameSaves {
     static Charset gameCharset(String found, String language) {
         String name = found;
         if (name == null || name.isEmpty()) {
-            switch (language.toLowerCase(Locale.ROOT)) {
+            switch (GameLanguage.canonical(language)) {
             case "polish":
             case "czech":
             case "slovak":
@@ -251,12 +251,10 @@ final class GameSaves {
             case "estonian":
                 name = "windows-1257";
                 break;
-            case "chinese":
             case "chs":
                 name = "GBK";
                 break;
             case "cht":
-            case "traditional-chinese":
                 name = "Big5";
                 break;
             default:

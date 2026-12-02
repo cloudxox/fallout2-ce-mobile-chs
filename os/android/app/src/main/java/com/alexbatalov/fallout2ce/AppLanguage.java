@@ -2,9 +2,8 @@ package com.alexbatalov.fallout2ce;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.util.Log;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.Locale;
 
 // The app's native screens follow the installed game's [system] language.
@@ -14,47 +13,25 @@ final class AppLanguage {
     }
 
     static String tagForGameLanguage(String language) {
-        if (language == null) {
-            return "en";
-        }
-        switch (language.toLowerCase(Locale.ROOT)) {
-        case "english":
-            return "en";
-        case "chinese":
-        case "chs":
-            return "zh-CN";
-        case "cht":
-        case "traditional-chinese":
-            return "zh-TW";
-        case "russian":
-            return "ru";
-        default:
-            return "";
-        }
+        return GameLanguage.tagForGameLanguage(language);
     }
 
     static Context wrap(Context base) {
-        String language = null;
+        String language;
         try {
-            File game = Games.current(base).folder;
-            File config = GameFiles.configFile(game);
-            if (config.isFile()) {
-                String value = GameSaves.configValue(GameFiles.readText(config), "system", "language");
-                if (value != null && !value.isEmpty()) {
-                    language = value;
-                }
-            }
-        } catch (IOException | RuntimeException ignored) {
+            language = GameLanguage.detect(Games.current(base).folder);
+        } catch (RuntimeException | java.io.IOException e) {
             // The launcher uses the device locale before a game is available.
+            Log.w("AppLanguage", "Can't read the game's language", e);
+            return base;
         }
 
-        if (language == null) {
-            return base;
-        }
         String tag = tagForGameLanguage(language);
         if (tag.isEmpty()) {
+            Log.w("AppLanguage", "Unsupported game language: " + language);
             return base;
         }
+        Log.i("AppLanguage", "Game language " + language + " -> " + tag);
         Locale locale = Locale.forLanguageTag(tag);
         Configuration configuration = new Configuration(base.getResources().getConfiguration());
         configuration.setLocale(locale);

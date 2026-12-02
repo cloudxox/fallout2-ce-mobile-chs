@@ -23,6 +23,11 @@ namespace fallout {
 //   in the English folder). Translations whose bytes are letters in both
 //   (Czech, Hungarian in a Western language) can't be told this way.
 
+// After the game's data archives and patch folders are open: choose the
+// Chinese spelling whose TEXT folder is present, keeping other languages as
+// configured.
+void gameLanguageInit();
+
 // After the game's fonts are loaded.
 void gameCharsetInit();
 

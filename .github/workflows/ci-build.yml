@@ -50,6 +50,12 @@ jobs:
       - name: Clone
         uses: actions/checkout@v4
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Show clang-format version
         run: ./fix_formatting.sh --version
 
@@ -74,6 +80,19 @@ jobs:
             src/mui_dialog.cc \
             files/ce.dat/text/cht/game/ce.msg \
             files/ce.dat/text/chinese/game/ce.msg
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/cjk_font_pack_test.cc src/cjk_font_pack.cc \
+            -o /tmp/cjk_font_pack_test
+          /tmp/cjk_font_pack_test
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/game_language_test.cc src/game_language.cc \
+            -o /tmp/game_language_test
+          /tmp/game_language_test
+          javac -encoding UTF-8 -d /tmp/android-game-language-test \
+            -sourcepath os/android/app/src/main/java \
+            tests/android/GameLanguageTestMain.java
+          java -cp /tmp/android-game-language-test \
+            com.alexbatalov.fallout2ce.GameLanguageTestMain
 
       - name: clang-format
         run: |
@@ -109,7 +128,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
@@ -140,6 +159,13 @@ jobs:
         run: |
           cd os/android
           ./gradlew assembleDebug -PnativeBuildType=RelWithDebInfo -PabiFilters=arm64-v8a
+
+      - name: Verify APK signature
+        run: |
+          APK=os/android/app/build/outputs/apk/debug/app-debug.apk
+          APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --min-sdk-version 24 --verbose --print-certs "$APK"
 
       - name: Download ce.dat
         uses: actions/download-artifact@v4

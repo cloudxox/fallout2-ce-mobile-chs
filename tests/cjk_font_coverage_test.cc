@@ -42,7 +42,10 @@ static bool check(const char* fontPath, const char* messagePath, CjkEncoding enc
         if (length <= 0) {
             break;
         }
-        if (codepoint >= 0x80 && stbtt_FindGlyphIndex(&info, static_cast<int>(codepoint)) == 0) {
+        // A malformed comment byte decodes to the replacement character;
+        // comments aren't drawn, and fonts aren't required to contain it.
+        if (codepoint >= 0x80 && codepoint != 0xFFFD
+            && stbtt_FindGlyphIndex(&info, static_cast<int>(codepoint)) == 0) {
             missing.insert(codepoint);
         }
         cursor += length;

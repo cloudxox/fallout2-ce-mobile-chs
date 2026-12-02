@@ -8,6 +8,8 @@
 #include <vector>
 
 #include "cjk_charset.h"
+#include "cjk_font_pack.h"
+#include "game_language.h"
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
@@ -36,6 +38,10 @@ namespace {
     constexpr char kChsFontDir[] = "fonts\\chs\\";
     constexpr char kCjkConfigPath[] = "fonts\\cjk\\font.ini";
     constexpr char kCjkFontDir[] = "fonts\\cjk\\";
+    constexpr char kChtConfigPath[] = "fonts\\cht\\font.ini";
+    constexpr char kChtFontDir[] = "fonts\\cht\\";
+    constexpr char kChtLegacyConfigPath[] = "fonts\\traditional-chinese\\font.ini";
+    constexpr char kChtLegacyFontDir[] = "fonts\\traditional-chinese\\";
 
     // Most Chinese distributions of Fallout 2 CE (yahooboby's pack, which is
     // what Chinese players usually drop into the game folder) keep font.ini
@@ -131,17 +137,13 @@ namespace {
     bool languageUsesCjk()
     {
         const char* language = settings.system.language.c_str();
-        return compat_stricmp(language, "chinese") == 0
-            || compat_stricmp(language, "chs") == 0
-            || compat_stricmp(language, "cht") == 0
-            || compat_stricmp(language, "traditional-chinese") == 0;
+        return gameLanguageIsChinese(language)
+            || gameLanguageIsTraditionalChinese(language);
     }
 
     bool languageUsesTraditionalChinese()
     {
-        const char* language = settings.system.language.c_str();
-        return compat_stricmp(language, "cht") == 0
-            || compat_stricmp(language, "traditional-chinese") == 0;
+        return gameLanguageIsTraditionalChinese(settings.system.language.c_str());
     }
 
     int scaledMetric(int value, int percent)
@@ -736,45 +738,19 @@ namespace {
 
 // --- Public API -----------------------------------------------------------
 
-int chsFontsInit()
+static bool loadFontPack(const CjkFontPack& pack)
 {
+    releaseFonts();
+    snprintf(gChsActiveFontDir, sizeof(gChsActiveFontDir), "%s", pack.fontDir);
+
     Config config;
     if (!configInit(&config)) {
-        return -1;
+        return false;
     }
 
-    gChsActiveFontDir[0] = '\0';
-
-    bool configured = false;
-    if (configRead(&config, kChsConfigPath, true)) {
-        snprintf(gChsActiveFontDir, sizeof(gChsActiveFontDir), "%s", kChsFontDir);
-        configured = true;
-    } else {
-        // Retry from a clean state with the flat fonts\ layout.
+    if (!configRead(&config, pack.configPath, true)) {
         configFree(&config);
-        if (!configInit(&config)) {
-            return -1;
-        }
-        if (configRead(&config, kChsLegacyConfigPath, true)) {
-            snprintf(gChsActiveFontDir, sizeof(gChsActiveFontDir), "%s", kChsLegacyFontDir);
-            configured = true;
-        }
-    }
-
-    if (!configured && languageUsesCjk()) {
-        configFree(&config);
-        if (!configInit(&config)) {
-            return -1;
-        }
-        if (configRead(&config, kCjkConfigPath, true)) {
-            snprintf(gChsActiveFontDir, sizeof(gChsActiveFontDir), "%s", kCjkFontDir);
-            configured = true;
-        }
-    }
-
-    if (!configured) {
-        configFree(&config);
-        return -1; // No Chinese font pack installed - stock behaviour.
+        return false;
     }
 
     int firstFont = -1;
@@ -786,14 +762,40 @@ int chsFontsInit()
     configFree(&config);
 
     if (firstFont == -1) {
-        debugPrint("CHS: font.ini found but no font could be loaded\n");
+        debugPrint("CHS: font.ini found but no font could be loaded: %s\n", pack.configPath);
         releaseFonts();
-        return -1;
+        return false;
     }
 
     gChsCurrentFontIndex = firstFont;
     gChsCurrentFont = &(gChsFonts[firstFont]);
     gChsEncoding = gChsCurrentFont->encoding;
+    return true;
+}
+
+int chsFontsInit()
+{
+    gChsActiveFontDir[0] = '\0';
+    releaseFonts();
+
+    CjkFontPack packs[4];
+    size_t packCount = 0;
+    if (languageUsesTraditionalChinese()) {
+        packs[packCount++] = { kChtConfigPath, kChtFontDir, false };
+        packs[packCount++] = { kChtLegacyConfigPath, kChtLegacyFontDir, false };
+    } else {
+        packs[packCount++] = { kChsConfigPath, kChsFontDir, false };
+    }
+    packs[packCount++] = { kChsLegacyConfigPath, kChsLegacyFontDir, false };
+    if (languageUsesCjk()) {
+        packs[packCount++] = { kCjkConfigPath, kCjkFontDir, true };
+    }
+
+    int selected = cjkFontPackLoadFirst(packs, packCount, loadFontPack);
+    if (selected == -1) {
+        debugPrint("CHS: no usable Chinese font pack\n");
+        return -1; // No Chinese font pack installed - stock behaviour.
+    }
 
     gChsFontManager = {
         kChsFontBase,
