@@ -139,13 +139,20 @@ Official releases require a persistent key. Configure either
 `ANDROID_RELEASE_KEYSTORE_FILE_BASE64` plus
 `ANDROID_RELEASE_KEYSTORE_PROPERTIES_FILE_BASE64`, or the corresponding
 `ANDROID_DEBUG_*` pair, under repository Actions secrets. Reusing one key is
-what allows later APKs to install over earlier ones.
+what allows later APKs to install over earlier ones. The current dedicated
+Chinese single-screen release key has certificate SHA-256 fingerprint
+`0A:14:0D:6B:39:0F:FF:5A:31:A0:3D:AF:D8:F5:A3:81:AB:83:A1:EA:C0:E9:AF:33:32:76:29:85:88:37:CC:43`;
+the release workflow rejects an APK signed by any other identity.
 
 The existing dual-screen repository's `THOR_KEYSTORE_B64` and
 `THOR_KEYSTORE_PASSWORD` secrets are also accepted. They use alias
 `fallout2thor`. Copying those secret values here lets both apps use the same
 keystore; their different package IDs still keep their installed data and
 upgrade chains separate.
+
+Because earlier test APKs were signed with temporary or MT-managed keys,
+uninstall that test build once before installing the first dedicated-key
+release. Subsequent dedicated-key releases install as normal updates.
 
 Web: see [the web build instructions](os/web/README.md) for the complete static app build and local RPU testing.
 
