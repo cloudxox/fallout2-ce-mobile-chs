@@ -132,7 +132,7 @@ jobs:
       - name: Build
         run: |
           cd os/android
-          ./gradlew assembleDebug -PnativeBuildType=RelWithDebInfo
+          ./gradlew assembleDebug -PnativeBuildType=RelWithDebInfo -PabiFilters=arm64-v8a
 
       - name: Download ce.dat
         uses: actions/download-artifact@v4
