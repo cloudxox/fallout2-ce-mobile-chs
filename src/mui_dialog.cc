@@ -176,13 +176,13 @@ int muiShowDialogBox(const char* title, const char** body, int bodyLength, const
     }
 
     if (screen.primaryLabel.empty()) {
-        screen.primaryLabel = yesNo ? U"YES" : U"DONE";
+        screen.primaryLabel = muiDecodeGameText(muiText(yesNo ? 1180 : 123, yesNo ? "YES" : "DONE"));
     }
 
     if (secondaryButtonText != nullptr) {
         screen.secondaryLabel = muiDecodeGameText(secondaryButtonText);
     } else if (screen.secondaryLabel.empty()) {
-        screen.secondaryLabel = U"NO";
+        screen.secondaryLabel = muiDecodeGameText(muiText(1181, "NO"));
     }
 
     muiRunModal(&screen);

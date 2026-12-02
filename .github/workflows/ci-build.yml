@@ -67,6 +67,13 @@ jobs:
             files/ce.dat/text/cht/game/ce.msg \
             files/ce.dat/fonts/cjk/NotoSansSC.ttf \
             files/ce.dat/text/chinese/game/ce.msg
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/chinese_ui_localization_test.cc src/cjk_charset.cc \
+            -o /tmp/chinese_ui_localization_test
+          /tmp/chinese_ui_localization_test \
+            src/mui_dialog.cc \
+            files/ce.dat/text/cht/game/ce.msg \
+            files/ce.dat/text/chinese/game/ce.msg
 
       - name: clang-format
         run: |
