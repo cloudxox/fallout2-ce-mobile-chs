@@ -417,6 +417,7 @@ void initSettingsRegistry(bool isMapper)
     SETTING(hud);
     SETTING(mobile_ui);
     SETTING_P(hud_scale, clamp(50, 200));
+    SETTING_P(game_text_scale, clamp(90, 160));
     SETTING_P(hud_density, clamp(0.0, 8.0));
     SETTING(tactical_view);
     SETTING_P(windows, clamp(0, 2));

@@ -49,8 +49,8 @@ final class GameImport {
     static boolean isInstalled(File target) {
         // Either may be a folder (CE opens both).
         return target != null
-            && new File(target, "master.dat").exists()
-            && new File(target, "critter.dat").exists()
+            && GameFiles.findIgnoreCase(target, "master.dat") != null
+            && GameFiles.findIgnoreCase(target, "critter.dat") != null
             && !new File(target, INCOMPLETE_MARK).exists()
             && !GameFiles.isCommitPending(target);
     }

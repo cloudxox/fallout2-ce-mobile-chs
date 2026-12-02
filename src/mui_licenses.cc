@@ -27,6 +27,8 @@ namespace {
         { "fpattern", "licenses\\fpattern.txt" },
         { "Fallout Classic Dialog - MIT License", "fonts\\FalloutClassicDialog-LICENSE.txt" },
         { "PT Mono - SIL Open Font License 1.1", "fonts\\OFL.txt" },
+        { "Noto Sans TC - SIL Open Font License 1.1", "fonts\\cjk\\OFL.txt" },
+        { "Noto Sans SC - SIL Open Font License 1.1", "fonts\\cjk\\OFL-SC.txt" },
     };
 
     class LicensesScreen : public MuiScreen {

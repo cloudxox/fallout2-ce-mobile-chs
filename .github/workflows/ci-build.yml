@@ -53,6 +53,21 @@ jobs:
       - name: Show clang-format version
         run: ./fix_formatting.sh --version
 
+      - name: CJK charset tests
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+            tests/cjk_charset_test.cc src/cjk_charset.cc \
+            -o /tmp/cjk_charset_test
+          /tmp/cjk_charset_test
+          c++ -std=c++17 -Wall -Wextra -Werror -Isrc -Ithird_party/stb \
+            tests/cjk_font_coverage_test.cc src/cjk_charset.cc \
+            -o /tmp/cjk_font_coverage_test
+          /tmp/cjk_font_coverage_test \
+            files/ce.dat/fonts/cjk/NotoSansTC.ttf \
+            files/ce.dat/text/cht/game/ce.msg \
+            files/ce.dat/fonts/cjk/NotoSansSC.ttf \
+            files/ce.dat/text/chinese/game/ce.msg
+
       - name: clang-format
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
@@ -108,6 +123,11 @@ jobs:
         env:
           KEYSTORE_FILE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_FILE_BASE64 }}
           KEYSTORE_PROPERTIES_FILE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_PROPERTIES_FILE_BASE64 }}
+
+      - name: Unit tests
+        run: |
+          cd os/android
+          bash ./gradlew --no-daemon testDebugUnitTest
 
       - name: Build
         run: |

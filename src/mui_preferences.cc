@@ -89,6 +89,8 @@ namespace {
     constexpr int kTextBrightness = 277;
     constexpr int kTextItemHighlight = 278;
     constexpr int kTextInterfaceSize = 279;
+    constexpr int kTextGameTextSize = 1200;
+    constexpr int kTextGameTextSizeNote = 1201;
     constexpr int kTextMapFilter = 280;
     constexpr int kTextFilterNearest = 281;
     constexpr int kTextFilterLinear = 282;
@@ -224,6 +226,7 @@ namespace {
         bool highlightCorpses;
         bool highlightHiddenItems;
         int interfaceSize;
+        int gameTextSize;
         int windows;
         int layout;
         bool windowsTapOutside;
@@ -260,6 +263,7 @@ namespace {
         values.highlightCorpses = settings.enhancements.highlight_corpses;
         values.highlightHiddenItems = settings.enhancements.highlight_hidden_items;
         values.interfaceSize = settings.touch.hud_scale;
+        values.gameTextSize = settings.touch.game_text_scale;
         values.windows = settings.touch.windows;
         values.layout = settings.touch.layout;
         values.windowsTapOutside = settings.touch.windows_tap_outside;
@@ -297,6 +301,7 @@ namespace {
         values.highlightCorpses = EnhancementSettings().highlight_corpses;
         values.highlightHiddenItems = EnhancementSettings().highlight_hidden_items;
         values.interfaceSize = TouchSettings().hud_scale;
+        values.gameTextSize = TouchSettings().game_text_scale;
         values.windows = TouchSettings().windows;
         values.layout = TouchSettings().layout;
         values.windowsTapOutside = TouchSettings().windows_tap_outside;
@@ -395,6 +400,7 @@ namespace {
             settings.enhancements.highlight_corpses = values.highlightCorpses;
             settings.enhancements.highlight_hidden_items = values.highlightHiddenItems;
             settings.touch.hud_scale = values.interfaceSize;
+            settings.touch.game_text_scale = values.gameTextSize;
             settings.touch.windows = values.windows;
             settings.touch.layout = values.layout;
             settings.touch.windows_tap_outside = values.windowsTapOutside;
@@ -800,6 +806,19 @@ namespace {
             };
             row.get = [](const Values& values) { return static_cast<float>(values.interfaceSize); };
             row.set = [](Values& values, float value) { values.interfaceSize = static_cast<int>(std::lround(value / 5.0f) * 5); };
+            rows.push_back(row);
+        }
+        {
+            Row row { Section::Display, RowKind::Slider, kTextGameTextSize, "Game text size", Origin::Port, kTextGameTextSizeNote, "Chinese dialogue and message text" };
+            row.minValue = 90.0f;
+            row.maxValue = 160.0f;
+            row.format = [](float value) {
+                char text[16];
+                snprintf(text, sizeof(text), "%d%%", static_cast<int>(std::lround(value)));
+                return std::string(text);
+            };
+            row.get = [](const Values& values) { return static_cast<float>(values.gameTextSize); };
+            row.set = [](Values& values, float value) { values.gameTextSize = static_cast<int>(std::lround(value / 5.0f) * 5); };
             rows.push_back(row);
         }
         {

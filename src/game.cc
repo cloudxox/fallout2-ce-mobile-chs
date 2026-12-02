@@ -12,6 +12,7 @@
 #include "automap.h"
 #include "character_editor.h"
 #include "character_selector.h"
+#include "chs_font_manager.h"
 #include "color.h"
 #include "combat.h"
 #include "combat_ai.h"
@@ -242,7 +243,11 @@ int gameInitWithOptions(const char* windowTitle, bool isMapper, int font, Window
     }
 
     interfaceFontsInit();
-    fontManagerAdd(&gModernFontManager);
+    // A Chinese/Big5 font pack takes over fonts 100..110; without one the
+    // stock AAF interface fonts remain the source of those sizes.
+    if (chsFontsInit() != 0) {
+        fontManagerAdd(&gModernFontManager);
+    }
     fontSetCurrent(font);
 
     // CE: Which characters the texts mean, by the fonts just loaded.
@@ -570,6 +575,7 @@ void gameExit()
     partyMembersExit();
     endgameDeathEndingExit();
     interfaceFontsExit();
+    chsFontsExit();
     windowClose();
     messageListRepositoryExit();
     dbCloseAll();

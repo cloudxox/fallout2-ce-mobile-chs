@@ -86,6 +86,11 @@ public class MainActivity extends SDLActivity {
     };
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLanguage.wrap(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         // The game played (Games.java: an earlier build's game moved into
         // its folder first).
