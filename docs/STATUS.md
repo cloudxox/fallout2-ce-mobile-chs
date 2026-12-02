@@ -53,7 +53,7 @@ CI 和本地测试不能证明以下项目：
 
 ## 本地维护边界
 
-- `dist/` 保留用户本地 APK，不属于 Git 源码。
+- `dist/` 是可清理的本地 APK 副本；正式交付以 GitHub Release 为准。
 - `fallout2ce-dualscreen-chs/` 是独立仓库，不在本仓库提交。
 - `.android-signing/` 是 Git 忽略的签名材料，必须离线备份。
 - 本机没有 Docker 时不能运行 `fix_formatting.sh --check`；该事实不应被隐藏。

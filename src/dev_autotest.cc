@@ -681,7 +681,8 @@ enum DevAutotestAction {
     // has [widget] (and [target]), or with a line a report can't have (only
     // what happened, its code, the build, the scripts' errors and the last
     // events, where a crash happened), the hero's name, a save's description
-    // (the test saves with "Zxqdesc"), a hex number outside the crash's lines
+    // (the test saves with a private-looking description), a hex number
+    // outside the crash's lines
     // or a path outside the game's folder. [a] 0 without [widget]: a window
     // with no report (an environment problem).
     DEV_AUTOTEST_ACTION_CHECK_REPORT,
@@ -3301,8 +3302,8 @@ static const DevAutotestStep kDevAutotestReportUpdateSteps[] = {
 // channels, the saves' export and back.
 static const DevAutotestStep kDevAutotestReportManualSteps[] = {
     { DEV_AUTOTEST_ACTION_NONE, 0, 0, 0, 30, "m00_start" },
-    { DEV_AUTOTEST_ACTION_SET_NAME, 0, 0, 0, 1, "m01_named", "Zxqhero" },
-    { DEV_AUTOTEST_ACTION_SAVE_GAME, 0, 0, 0, 10, "m02_saved", "Zxqdesc" },
+    { DEV_AUTOTEST_ACTION_SET_NAME, 0, 0, 0, 1, "m01_named", "TestHero" },
+    { DEV_AUTOTEST_ACTION_SAVE_GAME, 0, 0, 0, 10, "m02_saved", "TestDescription" },
     { DEV_AUTOTEST_ACTION_MISSING_SCRIPT, 0, 0, 0, 10, "m03_script_errors" },
     { DEV_AUTOTEST_ACTION_MISSING_SCRIPT, 0, 0, 0, 10, "m04_again" },
     { DEV_AUTOTEST_ACTION_CHECK_REPORT, 1, 0, 0, 1, "m05_text", "devautotest_missing.int for read (x2)", "Last events:" },
@@ -6447,7 +6448,7 @@ void devAutotestTick()
             }
             // The game's folder is under these on the computer and the phone.
             const char* home = getenv("HOME");
-            for (const char* forbidden : { "Zxqhero", "Zxqdesc", "0x", "/Users/", "/storage/", "/data/", home }) {
+            for (const char* forbidden : { "TestHero", "TestDescription", "0x", "/Users/", "/storage/", "/data/", home }) {
                 if (forbidden != nullptr && forbidden[0] != '\0' && offCrash.find(forbidden) != std::string::npos) {
                     problems.push_back(std::string("has \"") + forbidden + "\"");
                 }

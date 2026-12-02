@@ -1,8 +1,8 @@
 # 项目文档
 
 本目录是 Fallout 2 CE Mobile 单屏中文版的文档入口。文档优先描述当前
-根仓库；`dist/` 和 `fallout2ce-dualscreen-chs/` 是本地独立边界，不属于
-当前仓库的源码发布链。
+根仓库；可重新生成的 `dist/` 和独立仓库 `fallout2ce-dualscreen-chs/`
+不属于当前仓库的源码发布链。
 
 ## 先读什么
 
@@ -41,7 +41,7 @@ tests/               C++ 与 Java/JVM 回归测试
 .github/workflows/   CI、平台构建和 Android 发布
 docs/                项目文档
 extras/chs/          外部 CJK 字体配置示例
-dist/                本地保留的 APK/校验文件，不属于源码
+dist/                可选的本地 APK/校验产物，不属于源码
 fallout2ce-dualscreen-chs/  独立双屏仓库，不属于本仓库
 ```
 

@@ -8,7 +8,8 @@ before changing code or documentation.
 
 The following paths are not part of this Git repository:
 
-- `dist/` contains locally retained APK and checksum artifacts.
+- `dist/`, when present, contains disposable local APK/checksum copies. It is
+  not a source directory and must not be committed.
 - `fallout2ce-dualscreen-chs/` is a separate Git repository with its own
   branch, history, documentation and release process.
 
@@ -37,9 +38,9 @@ device-only symptom is fixed.
   configuration, chat transcripts or model preferences.
 - Sanitize diagnostic evidence before adding it to tracked documentation.
 - Run the secret/private-data scan and review every staged path before pushing.
-- Do not install an Android SDK, NDK, emulator or Android Studio on this Mac
-  unless the user explicitly asks. Use GitHub Actions for Android builds when
-  the local environment is unavailable.
+- Do not install an Android SDK, NDK, emulator or Android Studio on the local
+  development machine unless the user explicitly asks. Use GitHub Actions for
+  Android builds when the local environment is unavailable.
 - Do not commit, print, log or archive `.android-signing/`, keystores,
   passwords, tokens or decoded GitHub Actions secrets.
 - Do not use `git add .` or `git add -A`. Stage explicit paths after checking

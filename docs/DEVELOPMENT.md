@@ -5,8 +5,8 @@
 Android SDK/NDK、模拟器或 Android Studio 不是默认安装项。用户没有明确要求
 时，Android 构建交给 GitHub Actions；本机只运行已经具备依赖的测试。
 
-本机当前可用于快速 C++ 测试。Java 测试需要 JDK 17；Android 打包还需要
-Android SDK、NDK `27.3.13750724` 和 Java 17。
+快速 C++ 测试只需要支持 C++17 的编译器。Java 测试需要 JDK 17；Android
+打包还需要 Android SDK、NDK `27.3.13750724` 和 Java 17。
 
 ## 快速测试
 
