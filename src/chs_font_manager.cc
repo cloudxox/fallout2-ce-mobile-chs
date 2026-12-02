@@ -378,6 +378,13 @@ namespace {
         if (!stbtt_InitFont(&(desc->fontInfo), desc->fileBuffer.data(), stbtt_GetFontOffsetForIndex(desc->fileBuffer.data(), 0))) {
             debugPrint("CHS: font%d is not a usable TrueType font\n", index);
             desc->fileBuffer.clear();
+            desc->fontInfo = {};
+            return false;
+        }
+        if (!cjkFontDataCoversHan(desc->fileBuffer.data(), static_cast<int>(desc->fileBuffer.size()))) {
+            debugPrint("CHS: font%d has no Han glyphs, trying the next pack\n", index);
+            desc->fileBuffer.clear();
+            desc->fontInfo = {};
             return false;
         }
 

@@ -8,6 +8,7 @@
 #include <SDL.h>
 
 #include "chs_font_manager.h"
+#include "cjk_charset.h"
 #include "db.h"
 #include "debug.h"
 #include "font_manager.h"
@@ -1219,7 +1220,11 @@ void gameCharsetInit()
     }
 
     gTextsInLanguage = gCharset == named;
-    if (gTextsInLanguage) {
+    if (gameLanguageIsChinese(language) || gameLanguageIsTraditionalChinese(language)) {
+        // Bundled ce.msg lives in text/chinese and text/cht. Keeping the
+        // config spelling ("chs") here makes the touch UI load English.
+        gUiLanguage = gameLanguageUiFolder(language);
+    } else if (gTextsInLanguage) {
         gUiLanguage = language;
     } else {
         const Language* device = deviceLanguage(gCharset);
@@ -1274,12 +1279,28 @@ bool gameCharsetIsCyrillic()
     return current()->alphabet == Alphabet::Cyrillic;
 }
 
+namespace {
+
+    CjkEncoding configuredCjkEncoding()
+    {
+        return gameLanguageIsTraditionalChinese(settings.system.language.c_str())
+            ? CjkEncoding::Big5
+            : CjkEncoding::Gbk;
+    }
+
+} // namespace
+
 std::u32string gameCharsetDecodeString(const char* text)
 {
     if (text == nullptr) {
         return {};
     }
     if (gameCharsetIsMultibyte()) {
+        // Without a loaded face, chsDecodeString stays on the GBK default and
+        // would misread Traditional (Big5) game and UI text.
+        if (!chsFontsActive()) {
+            return cjkDecodeString(text, configuredCjkEncoding());
+        }
         return chsDecodeString(text);
     }
 
@@ -1293,6 +1314,9 @@ std::u32string gameCharsetDecodeString(const char* text)
 std::string gameCharsetEncodeString(const std::u32string& text)
 {
     if (gameCharsetIsMultibyte()) {
+        if (!chsFontsActive()) {
+            return cjkEncodeString(text, configuredCjkEncoding());
+        }
         return chsEncodeString(text);
     }
 

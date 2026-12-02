@@ -1,5 +1,10 @@
 # Android CJK diagnosis
 
+The published `v1.3.0-mobile.13-chs.2` APK has been seen failing on a phone.
+That result is recorded in [STATUS.md](STATUS.md). CI does not replace it.
+A later engine change is still only a candidate until the same devices are
+tried again.
+
 The two supplied game archives were checked locally. The archives themselves
 are not committed:
 
