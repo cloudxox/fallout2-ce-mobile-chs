@@ -9,5 +9,6 @@
 /local.properties
 /debug-keystore.properties
 /debug.keystore
+/thor.keystore
 /release-keystore.properties
 /release.keystore
