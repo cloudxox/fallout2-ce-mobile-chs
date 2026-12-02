@@ -96,13 +96,75 @@ const char* gameLanguage(const char* configured,
     if (configured != nullptr && configured[0] != '\0') {
         return configured;
     }
-    if (traditionalText != nullptr && simplifiedText == nullptr) {
+    // Java's detector checks Traditional first when the config names nothing.
+    // English here would hide a Chinese install that simply has no language key.
+    if (traditionalText != nullptr) {
         return traditionalText;
     }
-    if (simplifiedText != nullptr && traditionalText == nullptr) {
+    if (simplifiedText != nullptr) {
         return simplifiedText;
     }
-    return configured != nullptr && configured[0] != '\0' ? configured : "english";
+    return "english";
+}
+
+const char* gameLanguageUiFolder(const char* language)
+{
+    if (gameLanguageIsTraditionalChinese(language)) {
+        return "cht";
+    }
+    if (gameLanguageIsChinese(language)) {
+        return "chinese";
+    }
+    if (language == nullptr || language[0] == '\0') {
+        return "english";
+    }
+    return language;
+}
+
+const char* gameLanguageFindTextFolder(const char* language, GameLanguageFolderExists exists, void* context)
+{
+    if (exists == nullptr) {
+        return nullptr;
+    }
+    if (language != nullptr && language[0] != '\0' && exists(language, context)) {
+        return language;
+    }
+
+    static const char* const simplified[] = {
+        "chs",
+        "chinese",
+        "simplified",
+        "simplified-chinese",
+        "zh",
+        "zh-cn",
+        "zh-hans",
+    };
+    static const char* const traditional[] = {
+        "cht",
+        "traditional",
+        "traditional-chinese",
+        "zh-tw",
+        "zh-hk",
+        "zh-mo",
+        "zh-hant",
+    };
+    const char* const* names = nullptr;
+    size_t count = 0;
+    if (gameLanguageIsTraditionalChinese(language)) {
+        names = traditional;
+        count = sizeof(traditional) / sizeof(traditional[0]);
+    } else if (gameLanguageIsChinese(language)) {
+        names = simplified;
+        count = sizeof(simplified) / sizeof(simplified[0]);
+    } else {
+        return nullptr;
+    }
+    for (size_t index = 0; index < count; index++) {
+        if (exists(names[index], context)) {
+            return names[index];
+        }
+    }
+    return nullptr;
 }
 
 } // namespace fallout

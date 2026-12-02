@@ -9,13 +9,37 @@
 
 #include "game_language.h"
 
-#define CHECK(condition)                                                   \
-    do {                                                                   \
-        if (!(condition)) {                                                \
+#define CHECK(condition)                                                  \
+    do {                                                                  \
+        if (!(condition)) {                                               \
             fprintf(stderr, "FAIL: line %d: %s\n", __LINE__, #condition); \
-            exit(EXIT_FAILURE);                                            \
-        }                                                                  \
+            exit(EXIT_FAILURE);                                           \
+        }                                                                 \
     } while (false)
+
+namespace {
+
+bool onlyBundledChineseFolders(const char* folder, void*)
+{
+    return strcmp(folder, "chinese") == 0 || strcmp(folder, "cht") == 0;
+}
+
+bool chsFolderPresent(const char* folder, void*)
+{
+    return strcmp(folder, "chs") == 0;
+}
+
+bool noTextFolder(const char*, void*)
+{
+    return false;
+}
+
+bool englishFolderPresent(const char* folder, void*)
+{
+    return strcmp(folder, "english") == 0;
+}
+
+} // namespace
 
 int main()
 {
@@ -36,6 +60,29 @@ int main()
     CHECK(strcmp(fallout::gameLanguage("english", false, "chs", nullptr), "english") == 0);
     CHECK(strcmp(fallout::gameLanguage("french", false, "chs", nullptr), "french") == 0);
     CHECK(strcmp(fallout::gameLanguage("", false, "chinese", nullptr), "chinese") == 0);
+    // A missing config must not become English while Chinese TEXT is present.
+    CHECK(strcmp(fallout::gameLanguage("", false, "chinese", "cht"), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguage(nullptr, false, "chs", "traditional-chinese"), "traditional-chinese") == 0);
+
+    CHECK(strcmp(fallout::gameLanguageUiFolder("chs"), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("CHS"), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("zh-Hans"), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("chinese"), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("cht"), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("traditional-chinese"), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("zh-Hant"), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder("english"), "english") == 0);
+    CHECK(strcmp(fallout::gameLanguageUiFolder(nullptr), "english") == 0);
+
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("chs", onlyBundledChineseFolders, nullptr), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("zh-Hans", onlyBundledChineseFolders, nullptr), "chinese") == 0);
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("cht", onlyBundledChineseFolders, nullptr), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("traditional-chinese", onlyBundledChineseFolders, nullptr), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("zh-Hant", onlyBundledChineseFolders, nullptr), "cht") == 0);
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("chs", chsFolderPresent, nullptr), "chs") == 0);
+    CHECK(fallout::gameLanguageFindTextFolder("chs", noTextFolder, nullptr) == nullptr);
+    CHECK(fallout::gameLanguageFindTextFolder("cht", noTextFolder, nullptr) == nullptr);
+    CHECK(strcmp(fallout::gameLanguageFindTextFolder("english", englishFolderPresent, nullptr), "english") == 0);
 
     fprintf(stderr, "game_language_test: ok\n");
     return 0;

@@ -278,6 +278,13 @@ struct LootView {
     int targetIndex;
     int weight;
     int carryWeight;
+    // Gear `setLootTarget` took off this critter while stealing. Null while
+    // looting a corpse or container, and while a nested container is open.
+    // The classic window draws the right hand and armor only for a party
+    // member on the wide layout; the touch list shows all three.
+    Object* targetLeftHand = nullptr;
+    Object* targetRightHand = nullptr;
+    Object* targetArmor = nullptr;
 };
 
 enum class LootActionType {
@@ -297,6 +304,13 @@ enum class LootActionType {
     SwitchTarget,
     // Open container of the right side (`fromTarget`) or the left one.
     CloseContainer,
+    // Pick up `item` from the target's tile (not from an inventory).
+    TakeGround,
+    // Take equipped `item` (a hand or worn armor) through the steal check.
+    // The item is put back, the check runs, then it is unequipped and moved.
+    TakeEquipped,
+    // Open container `item` on the right side (`fromTarget`) or the left one.
+    OpenContainer,
 };
 
 struct LootAction {

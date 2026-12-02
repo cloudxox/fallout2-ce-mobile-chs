@@ -90,9 +90,10 @@ Android 构建资产：
 |---|---|
 | `tests/cjk_charset_test.cc` | GBK/Big5 编解码和越界安全 |
 | `tests/cjk_font_coverage_test.cc` | 中文 UI 文本在对应 Noto 字体中有字形 |
-| `tests/chinese_ui_localization_test.cc` | 默认“是/否”按钮使用游戏中文翻译 |
-| `tests/cjk_font_pack_test.cc` | 外部 font.ini 失败后回退内置字体 |
-| `tests/game_language_test.cc` | C++ 语言别名和目录选择 |
+| `tests/chinese_ui_localization_test.cc` | 默认“是/否”按钮，以及 `chs` → `text/chinese`、繁体别名 → `text/cht` |
+| `tests/cjk_font_pack_test.cc` | 外部字体打不开或没有汉字时回退内置 Noto |
+| `tests/game_language_test.cc` | C++ 语言别名、UI 目录，以及缺配置时不强制英文 |
+| `tests/mui_text_wrap_test.cc` | 无空格中文按字换行，英文仍按空格换行 |
 | `tests/android/GameLanguageTestMain.java` | Android 配置读取、目录和别名 |
 | `tests/android/UpdateReleaseCompatibilityTestMain.java` | `-chs.N` 标签和版本比较 |
 | `os/web/test_*.mjs`, `os/web/test_*.py` | Web 存储、服务、打包和运行时 |

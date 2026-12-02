@@ -30,21 +30,34 @@ c++ -std=c++17 -Wall -Wextra -Werror -Isrc -Ithird_party/stb \
 
 c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
   tests/chinese_ui_localization_test.cc src/cjk_charset.cc \
+  src/game_language.cc \
   -o /tmp/chinese_ui_localization_test
 /tmp/chinese_ui_localization_test \
   src/mui_dialog.cc \
   files/ce.dat/text/cht/game/ce.msg \
   files/ce.dat/text/chinese/game/ce.msg
 
-c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+c++ -std=c++17 -Wall -Wextra -Werror -Isrc -Ithird_party/stb \
   tests/cjk_font_pack_test.cc src/cjk_font_pack.cc \
   -o /tmp/cjk_font_pack_test
-/tmp/cjk_font_pack_test
+/tmp/cjk_font_pack_test \
+  files/ce.dat/fonts/PTM55FT.ttf \
+  files/ce.dat/fonts/cjk/NotoSansSC.ttf
 
 c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
   tests/game_language_test.cc src/game_language.cc \
   -o /tmp/game_language_test
 /tmp/game_language_test
+
+c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+  tests/mui_text_wrap_test.cc src/mui_text_wrap.cc \
+  -o /tmp/mui_text_wrap_test
+/tmp/mui_text_wrap_test
+
+c++ -std=c++17 -Wall -Wextra -Werror -Isrc \
+  tests/loot_visible_items_test.cc \
+  -o /tmp/loot_visible_items_test
+/tmp/loot_visible_items_test
 ```
 
 ### JVM 兼容测试

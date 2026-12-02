@@ -62,8 +62,12 @@ fallout2.cfg / TEXT 目录
 
 - 简体中文通常使用 GBK。
 - 繁体中文通常使用 Big5/CP950。
-- 外部 `font.ini` 可以声明 UTF-8，但配置或字体无效时必须回退到内置
-  `NotoSansSC.ttf` 或 `NotoSansTC.ttf`。
+- 引擎 UI（`game/ce.msg`）按别名找目录：`chs`、`zh-Hans` 等会用到内置
+  `text/chinese`，`cht`、`zh-Hant` 等会用到 `text/cht`。玩家目录里已经
+  存在的 `text/chs` 或 `text/cht` 游戏文本仍然优先，不会被改成英文。
+- 外部 `font.ini` 可以声明 UTF-8。配置打不开、字体打不开，或字体里没有
+  基本汉字时，必须回退到内置 `NotoSansSC.ttf` 或 `NotoSansTC.ttf`，否则
+  汉字会被画成 `?`。
 - 两字节字符不能被按单字节拆行；断行必须保留完整字符。
 
 主要文件：

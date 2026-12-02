@@ -12,6 +12,7 @@
 
 #include "content_config.h"
 #include "debug.h"
+#include "game_language.h"
 #include "memory.h"
 #include "platform_compat.h"
 #include "proto_types.h"
@@ -217,6 +218,30 @@ bool messageListLoad(MessageList* messageList, const char* path)
     return messageListLoadInLanguage(messageList, path, settings.system.language.c_str());
 }
 
+namespace {
+
+    struct TextFolderProbe {
+        const char* relativePath;
+    };
+
+    bool textFolderHasFile(const char* folder, void* context)
+    {
+        const TextFolderProbe* probe = static_cast<const TextFolderProbe*>(context);
+        if (folder == nullptr || probe == nullptr || probe->relativePath == nullptr) {
+            return false;
+        }
+        char localizedPath[COMPAT_MAX_PATH];
+        snprintf(localizedPath, sizeof(localizedPath), "%s\\%s\\%s", "text", folder, probe->relativePath);
+        File* stream = fileOpen(localizedPath, "rb");
+        if (stream == nullptr) {
+            return false;
+        }
+        fileClose(stream);
+        return true;
+    }
+
+} // namespace
+
 // CE: `messageListLoad` from [language]'s folder.
 bool messageListLoadInLanguage(MessageList* messageList, const char* path, const char* language)
 {
@@ -228,11 +253,20 @@ bool messageListLoadInLanguage(MessageList* messageList, const char* path, const
         return false;
     }
 
+    // `chs` has no bundled ce.msg; that file is in `text/chinese`. The same
+    // lookup keeps a real `text/chs` game file when the install has one.
+    TextFolderProbe probe = { path };
+    const char* folder = gameLanguageFindTextFolder(language, textFolderHasFile, &probe);
+    bool isEnglish = folder != nullptr && compat_stricmp(folder, ENGLISH) == 0;
+    if (folder == nullptr) {
+        folder = ENGLISH;
+        isEnglish = true;
+    }
+
     char localized_path[COMPAT_MAX_PATH];
-    snprintf(localized_path, sizeof(localized_path), "%s\\%s\\%s", "text", language, path);
+    snprintf(localized_path, sizeof(localized_path), "%s\\%s\\%s", "text", folder, path);
 
     File* file_ptr = fileOpen(localized_path, "rt");
-    bool isEnglish = compat_stricmp(language, ENGLISH) == 0;
 
     // SFALL: Fallback to english if requested localization does not exist.
     if (file_ptr == nullptr) {
